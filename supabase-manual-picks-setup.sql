@@ -22,6 +22,35 @@ create table if not exists public.manual_picks (
   updated_at timestamptz not null default now()
 );
 
+-- Automatically authorise only the confirmed SUREX administrator email.
+-- The visitor must still verify ownership of this email through Supabase Auth.
+insert into public.manual_pick_admins (user_id)
+select id from auth.users
+where lower(email) = 'christopherosaretinosifo@gmail.com'
+on conflict (user_id) do nothing;
+
+create or replace function public.register_surex_manual_pick_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if lower(new.email) = 'christopherosaretinosifo@gmail.com' then
+    insert into public.manual_pick_admins (user_id)
+    values (new.id)
+    on conflict (user_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_surex_manual_pick_admin_created on auth.users;
+create trigger on_surex_manual_pick_admin_created
+after insert or update of email on auth.users
+for each row execute function public.register_surex_manual_pick_admin();
+
+
 create or replace function public.is_manual_pick_admin()
 returns boolean
 language sql
@@ -70,7 +99,5 @@ grant select on public.manual_pick_admins to authenticated;
 revoke all on function public.is_manual_pick_admin() from public;
 grant execute on function public.is_manual_pick_admin() to authenticated;
 
--- After creating your admin account in Supabase Authentication, copy its User UID
--- and run this once in the SQL Editor (replace the example UID):
--- insert into public.manual_pick_admins (user_id)
--- values ('PASTE-YOUR-AUTH-USER-UID-HERE');
+-- The administrator email above is automatically added to the admin allowlist
+-- when that email signs up or already exists in Supabase Auth.
