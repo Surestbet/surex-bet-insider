@@ -41,16 +41,16 @@ jobs:
           results, statuses = [], []
 
           def flags(text):
-              t = re.sub(r"\\s+", " ", text.lower()).replace(",", ".")
-              under = bool(re.search(r"under\\s*2?\\.?5|[-−]\\s*2\\.?5", t))
-              o15 = bool(re.search(r"(?:over\\s*1\\.?5|\\+\\s*1\\.?5)", t))
-              o25 = bool(re.search(r"(?:over\\s*2\\.?5|\\+\\s*2\\.?5)", t))
+              t = re.sub(r"\s+", " ", text.lower()).replace(",", ".")
+              under = bool(re.search(r"under\s*2?\.?5|[-−]\s*2\.?5", t))
+              o15 = bool(re.search(r"(?:over\s*1\.?5|\+\s*1\.?5)", t))
+              o25 = bool(re.search(r"(?:over\s*2\.?5|\+\s*2\.?5)", t))
               if under:
                   o25 = False
               return o15 or o25, o25
 
           def add(home, away, league, time, text, name, url):
-              home, away = re.sub(r"\\s+", " ", home).strip(), re.sub(r"\\s+", " ", away).strip()
+              home, away = re.sub(r"\s+", " ", home).strip(), re.sub(r"\s+", " ", away).strip()
               if not home or not away or len(home) > 70 or len(away) > 70:
                   return
               o15, o25 = flags(text)
@@ -61,7 +61,7 @@ jobs:
                               "source":{"name":name,"url":url}})
 
           def match_pair(text):
-              m = re.split(r"\\s+(?:-:-|–|—|-)\\s+", text, maxsplit=1)
+              m = re.split(r"\s+(?:-:-|–|—|-)\s+", text, maxsplit=1)
               if len(m)==2:
                   return m[0].strip(),m[1].strip()
               return None
@@ -81,11 +81,11 @@ jobs:
                           anchors = [a.get_text(" ",strip=True) for a in tr.find_all("a") if a.get_text(" ",strip=True)]
                           pair = next((match_pair(x) for x in anchors if match_pair(x)), None)
                           if not pair:
-                              teams = [x for x in anchors if not re.search(r"\\d+\\.\\d+|tips|prediction|view|today|yesterday|tomorrow",x,re.I)]
+                              teams = [x for x in anchors if not re.search(r"\d+\.\d+|tips|prediction|view|today|yesterday|tomorrow",x,re.I)]
                               if len(teams)>=2:
                                   pair=(teams[0],teams[1])
                           cells=[c.get_text(" ",strip=True) for c in tr.find_all(["td","th"])]
-                          time=next((x for x in cells if re.fullmatch(r"\\d{1,2}:\\d{2}",x)), "")
+                          time=next((x for x in cells if re.fullmatch(r"\d{1,2}:\d{2}",x)), "")
                           if pair:
                               add(pair[0],pair[1],"",time,row_text,name,url)
                   else:
