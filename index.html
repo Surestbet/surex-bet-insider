@@ -12,7 +12,7 @@
 <script>
 const $=id=>document.getElementById(id);
 let currentEvents=[],selectedFixture=null,latestAnalysis=null,loadedRows=[],loadedFolder='',leagueDirectory=[];
-const DATA_BASE='https://cdn.jsdelivr.net/gh/oladeeayo/open-matchday@master/data/';
+const DATA_BASE='https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/';
 const LEAGUE_ALIASES={'manchester united':'man utd','manchester city':'man city','tottenham hotspur':'spurs','nottingham forest':"nott'm forest",'west ham united':'west ham','newcastle united':'newcastle','wolverhampton wanderers':'wolves','brighton and hove albion':'brighton','paris saint-germain':'paris sg','atletico madrid':'atletico'};
 function seasonCode(d=new Date()){let y=d.getFullYear(),m=d.getMonth()+1,start=m>=7?y:y-1;return String(start).slice(-2)+String(start+1).slice(-2)}
 function localDate(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -23,7 +23,20 @@ function norm(s){let x=String(s||'').toLowerCase().normalize('NFD').replace(/[\u
 function num(v){if(v===null||v===undefined||v==='')return null;let n=Number(v);return Number.isFinite(n)?n:null}
 function dateLabel(d,t){if(!d)return 'Time TBA';let dt=new Date(d+'T'+(t||'12:00')+':00+01:00');return isNaN(dt)?d:dt.toLocaleString()}
 function selectedLeague(){let [folder,espn]=$('league').value.split('|');return {folder,espn}}
-async function fetchCSV(url){let r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Dataset request failed ('+r.status+')');return parseCSV(await r.text())}
+async function fetchCSV(url){
+ let backup=url.replace('https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/','https://cdn.jsdelivr.net/gh/oladeeayo/open-matchday@master/data/');
+ let lastError='';
+ for(let source of [url,backup]){
+  try{
+   let r=await fetch(source,{cache:'no-store'});
+   if(!r.ok){lastError='HTTP '+r.status;continue}
+   let body=await r.text();
+   if(!body.trim()||!body.includes('home,away')&&!body.startsWith('gw,date,time,home,away')){lastError='Unexpected or empty dataset response';continue}
+   return parseCSV(body);
+  }catch(e){lastError=e.message||'Network request failed'}
+ }
+ throw Error('Dataset unavailable from both free sources ('+lastError+'). Please retry shortly or select another competition.');
+}
 async function loadLeagueDirectory(){if(leagueDirectory.length)return leagueDirectory;let r=await fetch('https://raw.githubusercontent.com/oladeeayo/open-matchday/master/LEAGUE_INDEX.md',{cache:'no-store'});if(!r.ok)throw Error('Competition directory HTTP '+r.status);let md=await r.text();leagueDirectory=md.split(/\r?\n/).map(line=>{let m=line.match(/^\s*\|\s*\x60([^\x60]+)\x60\s*\|\s*([^|]+)\|\s*([^|]+)/);return m?{folder:m[1].trim(),name:m[2].trim(),country:m[3].trim()}:null}).filter(Boolean);if(!leagueDirectory.length)throw Error('No competitions found in directory');$('league').innerHTML='<option value="ALL|">ALL COMPETITIONS ('+leagueDirectory.length+' LEAGUES)</option>'+leagueDirectory.map(x=>'<option value="'+esc(x.folder)+'|">'+esc(x.name+' — '+x.country)+'</option>').join('');return leagueDirectory}
 async function batches(items,size,worker){let out=[];for(let i=0;i<items.length;i+=size){out.push(...await Promise.all(items.slice(i,i+size).map(worker)))}return out}
 async function loadAllCompetitionFixtures(date,status){let leagues=await loadLeagueDirectory();$('feedMsg').textContent='Checking '+leagues.length+' competitions for '+date+'…';let code=seasonCode(new Date(date+'T12:00:00'));let file=status==='post'?'results_':'fixtures_';let groups=await batches(leagues,10,async league=>{try{let rows=await fetchCSV(DATA_BASE+league.folder+'/'+file+code+'.csv');return rows.filter(r=>r.date===date).map(r=>({...eventFromRow(r,status==='post'?'post':'pre'),folder:league.folder,league:league.name,country:league.country}))}catch(e){return []}});let events=groups.flat();if(status==='all'){let finished=await batches(leagues,10,async league=>{try{let rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>r.date===date).map(r=>({...eventFromRow(r,'post'),folder:league.folder,league:league.name,country:league.country}))}catch(e){return []}});let seen=new Set(events.map(e=>e.folder+'|'+norm(e.home)+'|'+norm(e.away)));events.push(...finished.flat().filter(e=>!seen.has(e.folder+'|'+norm(e.home)+'|'+norm(e.away))))}return events.sort((a,b)=>(a.time||'').localeCompare(b.time||'')||a.league.localeCompare(b.league))}
