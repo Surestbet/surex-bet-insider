@@ -189,7 +189,7 @@ $('refreshDailyGoals').addEventListener('click',loadDailyGoalsPicks);
 /* Shared manual picks: public read, administrator-only write (Supabase RLS). */
 const SUPABASE_URL='https://vqdchidrwbfumprwoljz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_L6XnBOX1';
-const manualDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const manualDb=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY):null;
 let manualEditId=null,manualAdminUser=null;
 function manualEscape(v){return esc(v)}
 function manualWAT(date,time){if(!date||!time)return 'Kick-off time not supplied';let d=new Date(date+'T'+time+':00+01:00');return new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(d)+' WAT';}
@@ -213,14 +213,7 @@ async function checkManualAdmin(session){
  $('manualAdminStatus').textContent=manualAdminUser?'Signed in as authorised administrator. You can publish, edit and delete picks.':session?'This account is signed in but is not authorised to manage picks.':'Only approved administrator accounts can publish, edit or delete picks.';
  await loadManualPicks();
 }
-$('manualLoginBtn').addEventListener('click',async()=>{
- const email=$('manualAdminEmail').value.trim(),b=$('manualLoginBtn');
- if(!email){$('manualAdminStatus').textContent='Enter your authorised admin email first.';return}
- b.disabled=true;b.textContent='SENDING…';
- try{const {error}=await manualDb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.href,shouldCreateUser:true}});if(error)throw error;$('manualAdminStatus').textContent='Secure sign-in link sent to '+email+'. Open it on this device to continue.'}
- catch(e){$('manualAdminStatus').textContent='Sign-in could not be started: '+(e.message||'Please check your Supabase Auth settings and email configuration.')}
- finally{b.disabled=false;b.textContent='SEND SECURE SIGN-IN LINK'}
-});
+// Sign-in click is handled by the independent recovery handler below.
 $('manualLogoutBtn').addEventListener('click',async()=>{await manualDb.auth.signOut();manualAdminUser=null;$('manualPickForm').hidden=true;$('manualLogoutBtn').hidden=true;$('manualAdminStatus').textContent='You are signed out.';await loadManualPicks()});
 function resetManualForm(){manualEditId=null;$('manualPickForm').reset();$('manualCompetition').value='Football';$('manualFormTitle').textContent='Add a manual pick';$('manualSaveBtn').textContent='PUBLISH PICK';$('manualCancelBtn').hidden=true}
 $('manualCancelBtn').addEventListener('click',resetManualForm);
@@ -238,9 +231,37 @@ $('manualPicksList').addEventListener('click',async e=>{
  if(edit){const {data,error}=await manualDb.from('manual_picks').select('*').eq('id',edit.dataset.manualEdit).single();if(error){$('manualAdminStatus').textContent=error.message;return}manualEditId=data.id;$('manualHome').value=data.home_team;$('manualAway').value=data.away_team;$('manualCompetition').value=data.competition;$('manualDate').value=data.kickoff_date;$('manualTime').value=String(data.kickoff_time).slice(0,5);$('manualSelection').value=data.selection;$('manualRisk').value=data.risk_level;$('manualAnalysis').value=data.analysis;$('manualFormTitle').textContent='Edit manual pick';$('manualSaveBtn').textContent='UPDATE PICK';$('manualCancelBtn').hidden=false;$('manualPickForm').scrollIntoView({behavior:'smooth',block:'center'})}
  if(del&&confirm('Delete this published manual pick?')){const {error}=await manualDb.from('manual_picks').delete().eq('id',del.dataset.manualDelete);if(error)$('manualAdminStatus').textContent='Delete failed: '+error.message;else{$('manualAdminStatus').textContent='Manual pick deleted.';await loadManualPicks()}}
 });
-manualDb.auth.getSession().then(({data})=>checkManualAdmin(data.session));
-manualDb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>checkManualAdmin(session),0)});
+if(manualDb){manualDb.auth.getSession().then(({data})=>checkManualAdmin(data.session));
+manualDb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>checkManualAdmin(session),0)});}
 loadLeagueDirectory().then(()=>{$('feedMsg').textContent='Ready: '+leagueDirectory.length+' competitions. ALL COMPETITIONS is selected by default.'}).catch(e=>{$('feedMsg').textContent='Competition directory failed: '+e.message});
 setTimeout(()=>loadDailyGoalsPicks(),1200);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+<script>
+(function(){
+ const btn=document.getElementById('manualLoginBtn');
+ if(!btn)return;
+ btn.addEventListener('click',async function(){
+  const status=document.getElementById('manualAdminStatus');
+  const email=document.getElementById('manualAdminEmail')?.value?.trim();
+  if(!email){status.textContent='The administrator email is missing.';return;}
+  btn.disabled=true;btn.textContent='SENDING…';
+  try{
+   let sdk=window.supabase;
+   if(!sdk?.createClient){
+    sdk=await new Promise((resolve,reject)=>{
+     const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';
+     s.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error('Authentication library did not load.'));
+     s.onerror=()=>reject(new Error('Could not load the secure sign-in service. Check your internet connection or browser extensions.'));
+     document.head.appendChild(s);
+    });
+   }
+   const db=sdk.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_L6XnBOX1');
+   const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.href,shouldCreateUser:true}});
+   if(error)throw error;
+   status.textContent='Sign-in link requested for '+email+'. Check your inbox and spam folder.';
+  }catch(e){status.textContent='Sign-in error: '+(e.message||'Please retry.');}
+  finally{btn.disabled=false;btn.textContent='SEND SECURE SIGN-IN LINK';}
+ });
+})();
 </script></body></html>
