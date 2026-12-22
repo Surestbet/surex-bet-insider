@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '5 6,13 * * *'
 permissions:
   contents: read
   pages: write
@@ -23,108 +21,6 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Build daily public tip cross-check
-        run: |
-          python -m pip install --quiet beautifulsoup4
-          python - <<'PY'
-          import json, re
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          from urllib.request import Request, urlopen
-          from bs4 import BeautifulSoup
-
-          today = datetime.now(ZoneInfo("Africa/Lagos")).date().isoformat()
-          sources = [
-              ("Betwizad", "https://betwizad.com/?dt=" + datetime.now(ZoneInfo("Africa/Lagos")).strftime("%d%%2F%m%%2F%Y")),
-              ("Nostrabet", "https://nostrabet.com/en/tips/")
-          ]
-          results, statuses = [], []
-
-          def flags(text):
-              t = re.sub(r"\s+", " ", text.lower()).replace(",", ".")
-              under = bool(re.search(r"under\s*2?\.?5|[-−]\s*2\.?5", t))
-              o15 = bool(re.search(r"(?:over\s*1\.?5|\+\s*1\.?5)", t))
-              o25 = bool(re.search(r"(?:over\s*2\.?5|\+\s*2\.?5)", t))
-              if under:
-                  o25 = False
-              return o15 or o25, o25
-
-          def add(home, away, league, time, text, name, url):
-              home, away = re.sub(r"\s+", " ", home).strip(), re.sub(r"\s+", " ", away).strip()
-              if not home or not away or len(home) > 70 or len(away) > 70:
-                  return
-              o15, o25 = flags(text)
-              if not (o15 or o25):
-                  return
-              results.append({"home":home,"away":away,"league":league,"time":time,
-                              "over15":bool(o15 or o25),"over25":bool(o25),
-                              "source":{"name":name,"url":url}})
-
-          def match_pair(text):
-              m = re.split(r"\s+(?:-:-|–|—|-)\s+", text, maxsplit=1)
-              if len(m)==2:
-                  return m[0].strip(),m[1].strip()
-              return None
-
-          for name, url in sources:
-              count_before = len(results)
-              try:
-                  req = Request(url, headers={"User-Agent":"Mozilla/5.0 (compatible; SUREXBetInsider/1.0; public daily tip comparison)"})
-                  html = urlopen(req, timeout=25).read()
-                  soup = BeautifulSoup(html, "html.parser")
-                  if name == "Betwizad":
-                      for tr in soup.find_all("tr"):
-                          row_text = tr.get_text(" ", strip=True)
-                          supported, _ = flags(row_text)
-                          if not supported:
-                              continue
-                          anchors = [a.get_text(" ",strip=True) for a in tr.find_all("a") if a.get_text(" ",strip=True)]
-                          pair = next((match_pair(x) for x in anchors if match_pair(x)), None)
-                          if not pair:
-                              teams = [x for x in anchors if not re.search(r"\d+\.\d+|tips|prediction|view|today|yesterday|tomorrow",x,re.I)]
-                              if len(teams)>=2:
-                                  pair=(teams[0],teams[1])
-                          cells=[c.get_text(" ",strip=True) for c in tr.find_all(["td","th"])]
-                          time=next((x for x in cells if re.fullmatch(r"\d{1,2}:\d{2}",x)), "")
-                          if pair:
-                              add(pair[0],pair[1],"",time,row_text,name,url)
-                  else:
-                      for a in soup.find_all("a"):
-                          label=a.get_text(" ",strip=True)
-                          pair=match_pair(label)
-                          if not pair:
-                              continue
-                          for parent in list(a.parents)[:7]:
-                              block=parent.get_text(" ",strip=True)
-                              supported,_=flags(block)
-                              if supported:
-                                  add(pair[0],pair[1],"","",block,name,url)
-                                  break
-                  added=len(results)-count_before
-                  statuses.append({"name":name,"url":url,"ok":True,"matches":added})
-              except Exception as e:
-                  statuses.append({"name":name,"url":url,"ok":False,"matches":0,"error":str(e)[:180]})
-
-          merged={}
-          for item in results:
-              key=(re.sub(r"[^a-z0-9]","",item["home"].lower()),re.sub(r"[^a-z0-9]","",item["away"].lower()))
-              rev=(key[1],key[0])
-              target=merged.get(key) or merged.get(rev)
-              if target is None:
-                  target={k:item[k] for k in ("home","away","league","time","over15","over25")}
-                  target["sources"]=[]
-                  merged[key]=target
-              target["over15"]=target["over15"] or item["over15"]
-              target["over25"]=target["over25"] or item["over25"]
-              if not any(s["name"]==item["source"]["name"] for s in target["sources"]):
-                  target["sources"].append(item["source"])
-
-          payload={"date":today,"generatedAt":datetime.now(ZoneInfo("UTC")).isoformat(),
-                   "sources":statuses,"matches":list(merged.values())}
-          with open("daily-tips.json","w",encoding="utf-8") as f:
-              json.dump(payload,f,ensure_ascii=False)
-          print("Daily tip comparison:", today, "sources:", statuses, "matched fixtures:",len(merged))
-          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
