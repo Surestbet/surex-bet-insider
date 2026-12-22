@@ -110,7 +110,7 @@ $('result').innerHTML='<div class="result"><div class="row"><div><span class="pi
 '<h3>Other match markets</h3><div class="market-grid">'+bttsHTML+outcomes+dc+'</div>'+
 insightCard('Head-to-head context',h2h.length?h2h.map(r=>esc(r.date)+': '+esc(r.home)+' '+esc(r.ft_home)+'–'+esc(r.ft_away)+' '+esc(r.away)).join('<br>'):'No matching head-to-head records found in the current competition dataset.')+
 insightCard('How to read this analysis','Probabilities are model estimates from available historical data, not bookmaker odds and not guaranteed outcomes. The “lower model risk” label only means the estimated probability and sample size meet this model’s thresholds. It does not mean a bet is safe. A market with no signal should be skipped.')+
-'<p class="source">Source: Open Matchday · '+rows.length+' match records in selected competition · '+home.n+' home samples and '+away.n+' away samples · Generated '+new Date().toLocaleString()+'</p></div>';
+'</div>';
 }catch(e){$('result').innerHTML='<div class="empty">Analysis could not be completed: '+e.message+'</div>'}finally{$('analyse').disabled=false;$('analyse').textContent='GENERATE DETAILED PREDICTIONS'}}
 $('analyse').onclick=generate;
 $('clearSaved').onclick=()=>{if(confirm('Clear saved analyses on this browser?')){localStorage.removeItem('sbi_history');showHistory()}};
