@@ -89,7 +89,17 @@ let leagueHTHome=avg(all,r=>num(r.ht_home)),leagueHTAway=avg(all,r=>num(r.ht_awa
 let cornerN=Math.min(home.counts.cf,home.counts.ca,away.counts.cf,away.counts.ca),firstCornerN=Math.min(home.counts.c1f,home.counts.c1a,away.counts.c1f,away.counts.c1a),homeC=home.cf!==null&&away.ca!==null?(home.cf+away.ca)/2:null,awayC=away.cf!==null&&home.ca!==null?(away.cf+home.ca)/2:null,corners=homeC!==null&&awayC!==null?homeC+awayC:null;
 let firstCorner=home.c1f!==null&&away.c1a!==null&&away.c1f!==null&&home.c1a!==null?(home.c1f+away.c1a+away.c1f+home.c1a)/2:null;
 let btts=1-Math.exp(-lh)-Math.exp(-la)+Math.exp(-total);
-let h2h=rows.filter(r=>(norm(r.home)===norm(A)&&norm(r.away)===norm(B))||(norm(r.home)===norm(B)&&norm(r.away)===norm(A))).sort((x,y)=>y.date.localeCompare(x.date)).slice(0,5);
+let h2hData=[...rows];
+let currentCode=seasonCode(),startYear=2000+Number(currentCode.slice(0,2));
+let priorCodes=[1,2].map(offset=>String(startYear-offset).slice(-2)+String(startYear+1-offset).slice(-2));
+let priorSeasons=await Promise.all(priorCodes.map(code=>fetchCSV(DATA_BASE+folder+'/results_'+code+'.csv').catch(()=>[])));
+h2hData.push(...priorSeasons.flat());
+let h2h=h2hData.filter(r=>((norm(r.home)===norm(A)&&norm(r.away)===norm(B))||(norm(r.home)===norm(B)&&norm(r.away)===norm(A)))&&num(r.ft_home)!==null&&num(r.ft_away)!==null);
+let h2hSeen=new Set();h2h=h2h.filter(r=>{let k=r.date+'|'+norm(r.home)+'|'+norm(r.away);if(h2hSeen.has(k))return false;h2hSeen.add(k);return true}).sort((x,y)=>y.date.localeCompare(x.date));
+let h2hWins=0,h2hDraws=0,h2hLosses=0,h2hGoalsA=0,h2hGoalsB=0,h2hOver25=0,h2hBtts=0;
+h2h.forEach(r=>{let aGoals=norm(r.home)===norm(A)?num(r.ft_home):num(r.ft_away),bGoals=norm(r.home)===norm(A)?num(r.ft_away):num(r.ft_home);h2hGoalsA+=aGoals;h2hGoalsB+=bGoals;if(aGoals>bGoals)h2hWins++;else if(aGoals===bGoals)h2hDraws++;else h2hLosses++;if(aGoals+bGoals>2.5)h2hOver25++;if(aGoals>0&&bGoals>0)h2hBtts++});
+let h2hSummary=h2h.length?'<b>'+h2h.length+' verified meeting(s)</b> in the available records for this competition across the current and previous two seasons.<br>'+esc(A)+': <b>'+h2hWins+' wins</b> · Draws: <b>'+h2hDraws+'</b> · '+esc(B)+': <b>'+h2hLosses+' wins</b><br>Goals: '+esc(A)+' '+h2hGoalsA+' · '+esc(B)+' '+h2hGoalsB+' · Average total goals: '+( (h2hGoalsA+h2hGoalsB)/h2h.length).toFixed(2)+' per match.<br>Over 2.5 goals: '+Math.round(h2hOver25/h2h.length*100)+'% · Both teams scored: '+Math.round(h2hBtts/h2h.length*100)+'%.<br><br><b>Most recent meetings</b><br>'+h2h.slice(0,5).map(r=>esc(r.date)+': '+esc(r.home)+' '+esc(r.ft_home)+'–'+esc(r.ft_away)+' '+esc(r.away)).join('<br>'):'No completed head-to-head results were found in the available competition records. This is not evidence that the teams have never played.';
+
 let recentText='Home venue: '+home.n+' matches, scoring '+(home.gf??0).toFixed(2)+' and conceding '+(home.ga??0).toFixed(2)+' goals per game. Away venue: '+away.n+' matches, scoring '+(away.gf??0).toFixed(2)+' and conceding '+(away.ga??0).toFixed(2)+' goals per game.';
 let xgText=(home.xg!==null&&away.xg!==null)?' Available xG averages: home '+home.xg.toFixed(2)+', away '+away.xg.toFixed(2)+'.':' xG is not consistently available in this dataset, so it was not used.';
 let shotsText=(home.shots!==null&&away.shots!==null)?' Shots per match: home '+home.shots.toFixed(1)+', away '+away.shots.toFixed(1)+'.':' Shot data is incomplete and was not used.';
@@ -108,7 +118,7 @@ $('result').innerHTML='<div class="result"><div class="row"><div><span class="pi
 '<h3>Full-time corners markets</h3><div class="market-grid">'+cornerMarkets+'</div>'+
 '<h3>First-half corners markets</h3><div class="market-grid">'+firstCornerMarkets+'</div>'+
 '<h3>Other match markets</h3><div class="market-grid">'+bttsHTML+outcomes+dc+'</div>'+
-insightCard('Head-to-head context',h2h.length?h2h.map(r=>esc(r.date)+': '+esc(r.home)+' '+esc(r.ft_home)+'–'+esc(r.ft_away)+' '+esc(r.away)).join('<br>'):'No matching head-to-head records found in the current competition dataset.')+
+'<h3>Head-to-head record</h3>'+insightCard('Historical meetings',h2hSummary)+
 insightCard('How to read this analysis','Probabilities are model estimates from available historical data, not bookmaker odds and not guaranteed outcomes. The “lower model risk” label only means the estimated probability and sample size meet this model’s thresholds. It does not mean a bet is safe. A market with no signal should be skipped.')+
 '</div>';
 }catch(e){$('result').innerHTML='<div class="empty">Analysis could not be completed: '+e.message+'</div>'}finally{$('analyse').disabled=false;$('analyse').textContent='GENERATE DETAILED PREDICTIONS'}}
