@@ -4,7 +4,7 @@
 </style></head><body><main class="wrap">
 <header><div class="brand"><div class="brand-mark" aria-label="Surestbet crowned football logo"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M10 20l10 7 12-17 12 17 10-7-4 17H14z" fill="#13223e" stroke="#fff0b0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="17" r="3" fill="#fff2bd"/><circle cx="32" cy="8" r="3" fill="#fff2bd"/><circle cx="44" cy="17" r="3" fill="#fff2bd"/><circle cx="32" cy="40" r="15" fill="#f8fbff" stroke="#15294b" stroke-width="3"/><path d="M32 31l7 5-3 9h-8l-3-9zM18 37l7-1m18 0l4 1M24 50l4-5m12 5l-4-5" fill="#13223e" stroke="#13223e" stroke-width="3" stroke-linejoin="round"/><path d="M8 56h48" stroke="#13223e" stroke-width="4" stroke-linecap="round"/></svg></div><div><div class="brand-name">SUREST<span>BET</span> INSIDER</div><div class="brand-sub">READ THE GAME. BET WITH INSIGHT.</div></div></div><span class="muted">Free statistical prediction desk</span></header>
 <section class="card hero-card"><div class="hero-kicker">THE MATCH INTELLIGENCE ROOM</div><h1>Predictions built on match evidence.</h1><p class="muted">SUREX BET INSIDER analyses historical match results and available statistics. Each market is calculated separately. If the data is missing or too limited, the site will show no prediction instead of making up a tip.</p><div class="notice warning">No bet is safe or guaranteed. A high model estimate is not a promise of winning. Always compare the market odds and only risk money you can afford to lose.</div></section>
-<section class="card weekly-card"><div class="row"><div><span class="pill">UPDATED WEEKLY</span><h2 style="margin-top:8px">Weekly Smart Picks</h2></div><span class="tag low">2.00–3.00 MODEL ODDS TARGET</span></div><p class="muted">The system checks upcoming fixtures and selects up to three strong statistical picks from different matches. It will show no accumulator when the available data does not meet the selection rules.</p><div id="weeklySummary" class="notice">Weekly picks have not been calculated yet.</div><div id="weeklyPicks"></div><p class="muted" style="font-size:12px">Important: model fair odds are probability-based estimates, not live bookmaker odds. Actual prices may differ. “Lower model risk” does not mean safe or guaranteed. Always verify team news and bookmaker prices before making any decision.</p><button class="btn" id="refreshWeekly" type="button">GENERATE THIS WEEK'S SMART PICKS</button></section>
+<section class="card weekly-card"><div class="row"><div><span class="pill">DAILY AUTOMATIC SCAN</span><h2 style="margin-top:8px">Daily Smart Goals Picks — Top 10</h2></div><span class="tag low">OVER 1.5 / OVER 2.5</span></div><p class="muted">Scans today's available fixtures across all listed competitions. Each match is checked against recent home/away form, overall scoring and conceding trends, and available head-to-head meetings. The strongest matches are ranked first.</p><div id="dailyGoalsSummary" class="notice">Daily picks are being prepared…</div><div id="dailyGoalsPicks"></div><p class="muted" style="font-size:12px">Only available free data is used. H2H is supporting evidence, not a guarantee. Missing H2H or weak samples are clearly shown. Probabilities are estimates, not bookmaker odds or certainty. Fewer than 10 picks may be shown when evidence is insufficient.</p><button class="btn" id="refreshDailyGoals" type="button">REFRESH TODAY'S TOP 10 PICKS</button></section>
 <section class="card"><h2>Search upcoming matches</h2><div class="field" style="margin:14px 0"><label for="matchSearch">Search loaded matches by team, league or country</label><input id="matchSearch" type="search" placeholder="Search any team, e.g. Arsenal, Chelsea, Real Madrid…" autocomplete="off"><button class="btn" id="searchFuture" type="button">SEARCH ALL UPCOMING MATCHES</button><small id="searchInfo">Enter a team name, then search all future fixtures in the available free schedules.</small></div></section>
 <section class="card"><h2>Select matches</h2><div class="grid"><div class="field"><label>Competition / league</label><select id="league"><option value="ALL|">ALL COMPETITIONS (loading directory…)</option></select></div><div class="field"><label>Match date</label><input id="matchDate" type="date"></div><div class="field"><label>Fixture status</label><select id="status"><option value="all">All matches</option><option value="pre">Upcoming</option><option value="post">Finished</option></select></div><div class="field"><label>Match data</label><select id="provider"><option value="auto">Automatic</option><option value="dataset">Main fixture feed</option><option value="espn">Alternative fixture feed</option></select></div></div><p><button class="btn" id="fixtures">LOAD MATCHES</button></p><div id="feedMsg" class="muted">ALL COMPETITIONS is selected by default. The site checks the full free competition directory for fixtures on your chosen date.</div><div id="fixtureList"></div><p class="source">Data coverage varies by competition. Fixture information may not be live or exhaustive.</p></section>
 <div style="display:none"><input id="teamA"><input id="teamB"><button id="analyse" type="button">ANALYSE</button></div><div id="result"></div>
@@ -125,89 +125,67 @@ insightCard('How to read this analysis','Probabilities are model estimates from 
 }catch(e){$('result').innerHTML='<div class="empty">Analysis could not be completed: '+e.message+'</div>'}finally{$('analyse').disabled=false;$('analyse').textContent='GENERATE DETAILED PREDICTIONS'}}
 $('analyse').onclick=generate;
 
-function addDaysISO(iso,days){let d=new Date(iso+'T12:00:00+01:00');d.setDate(d.getDate()+days);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function weeklyCandidate(e,rows){
- let A=e.home,B=e.away,home=statsFor(rows,A,'home'),away=statsFor(rows,B,'away');
- if(home.n<7||away.n<7)return null;
- let all=rows.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null);
- if(!all.length)return null;
- let leagueHome=avg(all,r=>num(r.ft_home)),leagueAway=avg(all,r=>num(r.ft_away));
- let shrink=(v,n,base)=>v===null?base:(v*n+base*5)/(n+5);
- let hAttack=shrink(home.gf,home.n,leagueHome),aDef=shrink(away.ga,away.n,leagueHome);
- let aAttack=shrink(away.gf,away.n,leagueAway),hDef=shrink(home.ga,home.n,leagueAway);
- let lh=Math.max(.08,(hAttack+aDef)/2),la=Math.max(.08,(aAttack+hDef)/2),total=lh+la;
- let outcome=outcomeModel(lh,la),n=Math.min(home.counts.gf,home.counts.ga,away.counts.gf,away.counts.ga);
- if(n<7)return null;
- let markets=[
-  {name:'Home or Draw (1X)',p:outcome.H+outcome.D},
-  {name:'Away or Draw (X2)',p:outcome.A+outcome.D},
-  {name:'Over 1.5 Goals',p:overProb(total,1.5)},
-  {name:'Under 3.5 Goals',p:1-overProb(total,3.5)},
-  {name:'Over 2.5 Goals',p:overProb(total,2.5)},
-  {name:'Under 4.5 Goals',p:1-overProb(total,4.5)}
- ];
- let best=markets.filter(m=>m.p>=.72).sort((x,y)=>y.p-x.p)[0];
- if(!best)return null;
- return {...best,home:A,away:B,date:e.date,time:e.time,league:e.league||'Football',fairOdds:1/best.p,sample:n};
+
+function recentTeamGoals(rows,team,venue,limit=10){
+ let t=norm(team),list=rows.filter(r=>(norm(r.home)===t||norm(r.away)===t)&&num(r.ft_home)!==null&&num(r.ft_away)!==null)
+ .filter(r=>venue==='all'||(venue==='home'?norm(r.home)===t:norm(r.away)===t))
+ .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit);
+ let gf=list.map(r=>norm(r.home)===t?num(r.ft_home):num(r.ft_away)),ga=list.map(r=>norm(r.home)===t?num(r.ft_away):num(r.ft_home));
+ let avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ return {n:list.length,gf:avg(gf),ga:avg(ga),over15:list.length?list.filter((r,i)=>gf[i]+ga[i]>=2).length/list.length:null,over25:list.length?list.filter((r,i)=>gf[i]+ga[i]>=3).length/list.length:null};
 }
-function chooseWeeklyAccumulator(candidates){
- let best=null;
- function consider(items){let odds=items.reduce((v,x)=>v*x.fairOdds,1);if(odds<2||odds>3)return;let probability=items.reduce((v,x)=>v*x.p,1);if(!best||probability>best.probability)best={items,odds,probability}}
- for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
-  if(candidates[i].home===candidates[j].home&&candidates[i].away===candidates[j].away)continue;
-  consider([candidates[i],candidates[j]]);
-  for(let k=j+1;k<candidates.length;k++){
-   if(candidates[k].home===candidates[i].home&&candidates[k].away===candidates[i].away)continue;
-   if(candidates[k].home===candidates[j].home&&candidates[k].away===candidates[j].away)continue;
-   consider([candidates[i],candidates[j],candidates[k]]);
-  }
- }
- return best;
+function goalProbability(lambda,line){return Math.max(0,Math.min(1,1-poisson(lambda,Math.floor(line))))}
+function dailyGoalsCandidate(f,results,h2hRows){
+ let home=recentTeamGoals(results,f.home,'home',8),away=recentTeamGoals(results,f.away,'away',8),homeAll=recentTeamGoals(results,f.home,'all',10),awayAll=recentTeamGoals(results,f.away,'all',10);
+ if(home.n<6||away.n<6||homeAll.n<7||awayAll.n<7)return null;
+ let all=results.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null);if(all.length<30)return null;
+ let leagueH=avg(all,r=>num(r.ft_home)),leagueA=avg(all,r=>num(r.ft_away)),shrink=(v,n,b)=>v===null?b:(v*n+b*4)/(n+4);
+ let eh=Math.max(.08,(shrink(home.gf,home.n,leagueH)+shrink(away.ga,away.n,leagueH))/2);
+ let ea=Math.max(.08,(shrink(away.gf,away.n,leagueA)+shrink(home.ga,home.n,leagueA))/2),total=eh+ea;
+ let m15=goalProbability(total,1.5),m25=goalProbability(total,2.5);
+ let h2h=h2hRows.filter(r=>((norm(r.home)===norm(f.home)&&norm(r.away)===norm(f.away))||(norm(r.home)===norm(f.away)&&norm(r.away)===norm(f.home)))&&num(r.ft_home)!==null&&num(r.ft_away)!==null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+ let h15=h2h.length?h2h.filter(r=>num(r.ft_home)+num(r.ft_away)>=2).length/h2h.length:null;
+ let h25=h2h.length?h2h.filter(r=>num(r.ft_home)+num(r.ft_away)>=3).length/h2h.length:null;
+ let p15=h2h.length>=3?m15*.72+h15*.28:m15,p25=h2h.length>=3?m25*.72+h25*.28:m25;
+ let recent15=(homeAll.over15+awayAll.over15)/2,recent25=(homeAll.over25+awayAll.over25)/2;
+ let low15=p15>=.78&&recent15>=.70&&home.n>=7&&away.n>=7&&h2h.length>=3&&h15>=.60;
+ let low25=p25>=.68&&recent25>=.60&&home.n>=7&&away.n>=7&&h2h.length>=3&&h25>=.60;
+ if(p15<.68&&p25<.58)return null;
+ return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,p15,p25,recent15,recent25,h15,h25,h2hCount:h2h.length,homeN:home.n,awayN:away.n,low15,low25,score:Math.max(p15,p25)+Math.max(recent15,recent25)*.08+Math.min(h2h.length,8)*.004};
 }
-async function loadWeeklySmartPicks(){
- let button=$('refreshWeekly');button.disabled=true;button.textContent='SCANNING THIS WEEK…';
- $('weeklySummary').textContent='Checking upcoming fixtures and recent team results across the available competitions…';
- $('weeklyPicks').innerHTML='';
+async function loadDailyGoalsPicks(){
+ let b=$('refreshDailyGoals');b.disabled=true;b.textContent='SCANNING TODAY…';
+ $('dailyGoalsSummary').textContent="Checking today's fixture list across all available competitions and comparing recent form with head-to-head records…";$('dailyGoalsPicks').innerHTML='';
  try{
-  let leagues=await loadLeagueDirectory(),today=localDate(),last=addDaysISO(today,7),dates=[];
-  for(let i=0;i<=7;i++)dates.push(addDaysISO(today,i));
-  let season=seasonCode(new Date(today+'T12:00:00+01:00'));
+  let leagues=await loadLeagueDirectory(),today=localDate(),season=seasonCode(new Date(today+'T12:00:00+01:00'));
   let packs=await batches(leagues,8,async league=>{
    try{
-    let [fx,rs]=await Promise.all([
-     fetchCSV(DATA_BASE+league.folder+'/fixtures_'+season+'.csv'),
-     fetchCSV(DATA_BASE+league.folder+'/results_'+season+'.csv')
-    ]);
-    let fixtures=fx.filter(r=>r.date>=today&&r.date<=last&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name,country:league.country}));
-    return {league,fixtures,results:rs};
-   }catch(err){return {league,fixtures:[],results:[]}}
+    let [fx,rs]=await Promise.all([fetchCSV(DATA_BASE+league.folder+'/fixtures_'+season+'.csv'),fetchCSV(DATA_BASE+league.folder+'/results_'+season+'.csv')]);
+    let fixtures=fx.filter(r=>r.date===today&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name}));
+    if(!fixtures.length)return null;
+    let sy=2000+Number(season.slice(0,2)),codes=[1,2].map(n=>String(sy-n).slice(-2)+String(sy+1-n).slice(-2));
+    let old=await Promise.all(codes.map(c=>fetchCSV(DATA_BASE+league.folder+'/results_'+c+'.csv').catch(()=>[])));
+    return {fixtures,results:rs,h2h:[...rs,...old.flat()]};
+   }catch(e){return null}
   });
-  let candidates=[];
-  for(let pack of packs){
-   if(!pack.results.length)continue;
-   for(let fixture of pack.fixtures){
-    let c=weeklyCandidate(fixture,pack.results);
-    if(c)candidates.push(c);
-   }
+  let candidates=[];for(let pack of packs.filter(Boolean))for(let f of pack.fixtures){let c=dailyGoalsCandidate(f,pack.results,pack.h2h);if(c)candidates.push(c)}
+  candidates.sort((a,b)=>b.score-a.score);let picks=candidates.slice(0,10);
+  if(!picks.length){$('dailyGoalsSummary').textContent='No matches today met the minimum data and goal-probability requirements. The system will not invent 10 picks or lower its standards to fill the list.';$('dailyGoalsPicks').innerHTML='<div class="empty">Try refreshing later. Some leagues may not have published fixtures or enough current-season results.</div>'}
+  else{
+   let low=picks.filter(p=>p.low15||p.low25).length;
+   $('dailyGoalsSummary').innerHTML='<b>'+picks.length+' qualifying match(es)</b> found for '+today+' · '+low+' meet at least one stricter lower-model-risk check. '+(picks.length<10?'Fewer than 10 qualified; weak matches were excluded.':'Ranked by model and recent-form evidence.')+'<br><small>H2H evidence available for '+picks.filter(p=>p.h2hCount>=3).length+' matches.</small>';
+   $('dailyGoalsPicks').innerHTML=picks.map((p,i)=>{
+    let htxt=p.h2hCount?'H2H sample: '+p.h2hCount+' meeting(s) · Over 1.5: '+Math.round(p.h15*100)+'% · Over 2.5: '+Math.round(p.h25*100)+'%':'No H2H sample found in the available three-season records.';
+    let tag=(low)=>'<span class="tag '+(low?'low':'medium')+'">'+(low?'LOWER MODEL RISK':'NOT LOW RISK')+'</span>';
+    return '<div class="weekly-pick"><div class="row"><span class="pill">RANK '+(i+1)+'</span><span class="tag">'+esc(p.league)+'</span></div><b>'+esc(p.home)+' vs '+esc(p.away)+'</b><div class="muted">'+esc(dateLabel(p.date,p.time))+'</div><div class="market-grid" style="margin-top:10px"><div class="market"><b>OVER 1.5 GOALS</b><div class="pick">'+Math.round(p.p15*100)+'% model estimate</div>'+tag(p.low15)+'</div><div class="market"><b>OVER 2.5 GOALS</b><div class="pick">'+Math.round(p.p25*100)+'% model estimate</div>'+tag(p.low25)+'</div></div><div class="statline"><span>Expected goals</span><b>'+p.eh.toFixed(2)+' – '+p.ea.toFixed(2)+' ('+p.total.toFixed(2)+' total)</b></div><div class="statline"><span>Recent Over 1.5 rate</span><b>'+Math.round(p.recent15*100)+'%</b></div><div class="statline"><span>Recent Over 2.5 rate</span><b>'+Math.round(p.recent25*100)+'%</b></div><small>'+esc(htxt)+'<br>Home venue sample: '+p.homeN+' · Away venue sample: '+p.awayN+'.</small></div>';
+   }).join('');
   }
-  candidates.sort((a,b)=>b.p-a.p);
-  let accumulator=chooseWeeklyAccumulator(candidates.slice(0,60));
-  if(!accumulator){
-   $('weeklySummary').innerHTML='No 2.00–3.00 combination met the current statistical rules this week. The system will not force picks just to fill the section.';
-   $('weeklyPicks').innerHTML='<div class="empty">Try again later as more fixtures and results become available. You can still analyse individual matches below.</div>';
-  }else{
-   $('weeklySummary').innerHTML='<b>Selected '+accumulator.items.length+' matches</b> · Combined model fair odds: <b>'+accumulator.odds.toFixed(2)+'</b> · Estimated combined probability: <b>'+Math.round(accumulator.probability*100)+'%</b><br><small>Assumes the selected match outcomes are independent; actual accumulator probability may differ.</small>';
-   $('weeklyPicks').innerHTML=accumulator.items.map((p,i)=>'<div class="weekly-pick"><div class="row"><span class="pill">PICK '+(i+1)+'</span><span class="tag low">LOWER MODEL RISK</span></div><b>'+esc(p.home)+' vs '+esc(p.away)+'</b><div class="pick">'+esc(p.name)+'</div><div class="statline"><span>Model probability</span><b>'+Math.round(p.p*100)+'%</b></div><div class="statline"><span>Model fair odds</span><b>'+p.fairOdds.toFixed(2)+'</b></div><div class="statline"><span>Fixture date / Nigeria time</span><b>'+esc(dateLabel(p.date,p.time))+'</b></div><small>'+esc(p.league)+' · Based on '+p.sample+' relevant team match records.</small></div>').join('');
-  }
-  $('weeklySummary').dataset.updated=today;
- }catch(err){
-  $('weeklySummary').textContent='Weekly scan could not be completed: '+err.message;
-  $('weeklyPicks').innerHTML='<div class="empty">Please try again when the free fixture feed is available.</div>';
- }finally{button.disabled=false;button.textContent='REFRESH THIS WEEK’S SMART PICKS'}
+ }catch(e){$('dailyGoalsSummary').textContent='Daily scan could not be completed: '+e.message;$('dailyGoalsPicks').innerHTML='<div class="empty">The free fixture or results feed is unavailable. Please retry.</div>'}
+ finally{b.disabled=false;b.textContent="REFRESH TODAY'S TOP 10 PICKS"}
 }
-$('refreshWeekly').addEventListener('click',loadWeeklySmartPicks);
+$('refreshDailyGoals').addEventListener('click',loadDailyGoalsPicks);
 
 loadLeagueDirectory().then(()=>{$('feedMsg').textContent='Ready: '+leagueDirectory.length+' competitions. ALL COMPETITIONS is selected by default.'}).catch(e=>{$('feedMsg').textContent='Competition directory failed: '+e.message});
-setTimeout(()=>{if(!$('weeklySummary').dataset.updated)loadWeeklySmartPicks()},1200);
+setTimeout(()=>loadDailyGoalsPicks(),1200);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
