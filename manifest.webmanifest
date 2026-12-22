@@ -1,0 +1,11 @@
+{
+  "name":"SUREX BET INSIDER",
+  "short_name":"SUREX BET",
+  "description":"Sports fixture lookup, team comparison and match prediction analysis.",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#09111e",
+  "theme_color":"#101827",
+  "icons":[]
+}
