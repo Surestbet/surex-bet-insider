@@ -21,7 +21,7 @@ function parseCSV(text){let rows=[],row=[],v='',q=false;for(let i=0;i<text.lengt
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function norm(s){let x=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();return LEAGUE_ALIASES[x]||x}
 function num(v){if(v===null||v===undefined||v==='')return null;let n=Number(v);return Number.isFinite(n)?n:null}
-function kickoffDate(d,t){if(!d)return null;let tm=String(t||'').trim();let m=tm.match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);if(!m)return null;let hh=Number(m[1]),mm=Number(m[2]);if(hh>23||mm>59)return null;return new Date(d+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':00+01:00')}
+function kickoffDate(d,t){if(!d)return null;let tm=String(t||'').trim();let m=tm.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);if(!m)return null;let hh=Number(m[1]),mm=Number(m[2]);if(hh>23||mm>59)return null;return new Date(d+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':00+01:00')}
 function dateLabel(d,t){let dt=kickoffDate(d,t);if(!dt)return d?(d+' · Kick-off time not supplied by fixture source'):'Date/time not supplied';return new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(dt)+' WAT (Nigeria time)'}
 function fixtureStatus(e){if(e.status==='post')return 'FINISHED';if(e.status==='live')return 'LIVE';let k=kickoffDate(e.date,e.time);if(k&&k.getTime()<=Date.now())return 'KICK-OFF PASSED · RESULT PENDING';return 'UPCOMING'}
 function selectedLeague(){let [folder,espn]=$('league').value.split('|');return {folder,espn}}
