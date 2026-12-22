@@ -135,7 +135,22 @@ function recentTeamGoals(rows,team,venue,limit=10){
  return {n:list.length,gf:avg(gf),ga:avg(ga),over15:list.length?list.filter((r,i)=>gf[i]+ga[i]>=2).length/list.length:null,over25:list.length?list.filter((r,i)=>gf[i]+ga[i]>=3).length/list.length:null};
 }
 function goalProbability(lambda,line){return Math.max(0,Math.min(1,1-poisson(lambda,Math.floor(line))))}
-function dailyGoalsCandidate(f,results,h2hRows){
+async function loadExternalTipData(){
+ let r=await fetch('./daily-tips.json?refresh='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw Error('Daily external tip comparison is not available yet.');
+ let data=await r.json();
+ if(data.date!==localDate())throw Error('External tip comparison has not refreshed for today yet.');
+ if(!Array.isArray(data.matches)||!data.matches.length)throw Error('No usable Over 1.5 / Over 2.5 tips were found from the public comparison sources today.');
+ if(!Array.isArray(data.sources)||!data.sources.some(s=>s.ok))throw Error('The public tip platforms could not be reached today.');
+ return data;
+}
+function externalTipForFixture(f,tipData){
+ let match=(tipData.matches||[]).find(x=>(norm(x.home)===norm(f.home)&&norm(x.away)===norm(f.away))||(norm(x.home)===norm(f.away)&&norm(x.away)===norm(f.home)));
+ if(!match)return {over15:[],over25:[]};
+ let names=(match.sources||[]).map(s=>s.name);
+ return {over15:match.over15?names:[],over25:match.over25?names:[]};
+}
+function dailyGoalsCandidate(f,results,h2hRows,tipData){
  let home=recentTeamGoals(results,f.home,'home',8),away=recentTeamGoals(results,f.away,'away',8),homeAll=recentTeamGoals(results,f.home,'all',10),awayAll=recentTeamGoals(results,f.away,'all',10);
  if(home.n<6||away.n<6||homeAll.n<7||awayAll.n<7)return null;
  let all=results.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null);if(all.length<30)return null;
@@ -148,16 +163,16 @@ function dailyGoalsCandidate(f,results,h2hRows){
  let h25=h2h.length?h2h.filter(r=>num(r.ft_home)+num(r.ft_away)>=3).length/h2h.length:null;
  let p15=h2h.length>=3?m15*.72+h15*.28:m15,p25=h2h.length>=3?m25*.72+h25*.28:m25;
  let recent15=(homeAll.over15+awayAll.over15)/2,recent25=(homeAll.over25+awayAll.over25)/2;
- let low15=p15>=.78&&recent15>=.70&&home.n>=7&&away.n>=7&&h2h.length>=3&&h15>=.60;
- let low25=p25>=.68&&recent25>=.60&&home.n>=7&&away.n>=7&&h2h.length>=3&&h25>=.60;
+ let external=externalTipForFixture(f,tipData),low15=p15>=.78&&recent15>=.70&&home.n>=7&&away.n>=7&&h2h.length>=3&&h15>=.60&&external.over15.length>=1;
+ let low25=p25>=.68&&recent25>=.60&&home.n>=7&&away.n>=7&&h2h.length>=3&&h25>=.60&&external.over25.length>=1;
  if(p15<.68&&p25<.58)return null;
- return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,p15,p25,recent15,recent25,h15,h25,h2hCount:h2h.length,homeN:home.n,awayN:away.n,low15,low25,score:Math.max(p15,p25)+Math.max(recent15,recent25)*.08+Math.min(h2h.length,8)*.004};
+ return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,p15,p25,recent15,recent25,h15,h25,h2hCount:h2h.length,homeN:home.n,awayN:away.n,external,low15,low25,score:Math.max(p15,p25)+Math.max(recent15,recent25)*.08+Math.min(h2h.length,8)*.004};
 }
 async function loadDailyGoalsPicks(){
  let b=$('refreshDailyGoals');b.disabled=true;b.textContent='SCANNING TODAY…';
  $('dailyGoalsSummary').textContent="Checking today's fixture list across all available competitions and comparing recent form with head-to-head records…";$('dailyGoalsPicks').innerHTML='';
  try{
-  let leagues=await loadLeagueDirectory(),today=localDate(),season=seasonCode(new Date(today+'T12:00:00+01:00'));
+  let leagues=await loadLeagueDirectory(),today=localDate(),season=seasonCode(new Date(today+'T12:00:00+01:00')),tipData=await loadExternalTipData();
   let packs=await batches(leagues,8,async league=>{
    try{
     let [fx,rs]=await Promise.all([fetchCSV(DATA_BASE+league.folder+'/fixtures_'+season+'.csv'),fetchCSV(DATA_BASE+league.folder+'/results_'+season+'.csv')]);
@@ -168,13 +183,13 @@ async function loadDailyGoalsPicks(){
     return {fixtures,results:rs,h2h:[...rs,...old.flat()]};
    }catch(e){return null}
   });
-  let candidates=[];for(let pack of packs.filter(Boolean))for(let f of pack.fixtures){let c=dailyGoalsCandidate(f,pack.results,pack.h2h);if(c)candidates.push(c)}
+  let candidates=[];for(let pack of packs.filter(Boolean))for(let f of pack.fixtures){let c=dailyGoalsCandidate(f,pack.results,pack.h2h,tipData);if(c)candidates.push(c)}
   let picks=candidates.filter(p=>p.low15||p.low25).sort((a,b)=>Math.max(b.low15?b.p15:0,b.low25?b.p25:0)-Math.max(a.low15?a.p15:0,a.low25?a.p25:0)).slice(0,10);
   if(!picks.length){$('dailyGoalsSummary').textContent='No matches today passed the strict LOW RISK PICK requirements. No weaker matches will be displayed.';$('dailyGoalsPicks').innerHTML='<div class="empty">There are no qualifying low-risk picks today. Refresh later when more fixtures or results data become available.</div>'}
   else{
    $('dailyGoalsSummary').innerHTML='<b>'+picks.length+' LOW RISK PICK(S)</b> found for '+today+'. Only qualifying Over 1.5 and/or Over 2.5 markets are displayed. '+(picks.length<10?'Only '+picks.length+' matches passed the checks; no weaker matches were added.':'The 10 strongest qualifying matches are shown.')+'<br><small>All selected matches have at least 3 available H2H meetings supporting the displayed market(s).</small>';
    $('dailyGoalsPicks').innerHTML=picks.map((p,i)=>{
-    let htxt=p.h2hCount?'H2H sample: '+p.h2hCount+' meeting(s) · Over 1.5: '+Math.round(p.h15*100)+'% · Over 2.5: '+Math.round(p.h25*100)+'%':'No H2H sample found in the available three-season records.';
+    let htxt=(p.h2hCount?'H2H sample: '+p.h2hCount+' meeting(s) · Over 1.5: '+Math.round(p.h15*100)+'% · Over 2.5: '+Math.round(p.h25*100)+'%':'No H2H sample found in the available three-season records.')+'<br>Independent tip support — O1.5: '+(p.external.over15.join(', ')||'none')+' · O2.5: '+(p.external.over25.join(', ')||'none')+'.';
     let qualifiedMarkets=(p.low15?'<div class="market"><b>OVER 1.5 GOALS</b><div class="pick">'+Math.round(p.p15*100)+'% model estimate</div><span class="tag low">LOW RISK PICK</span></div>':'')+(p.low25?'<div class="market"><b>OVER 2.5 GOALS</b><div class="pick">'+Math.round(p.p25*100)+'% model estimate</div><span class="tag low">LOW RISK PICK</span></div>':'');
     return '<div class="weekly-pick"><div class="row"><span class="pill">PICK '+(i+1)+'</span><span class="tag low">LOW RISK PICK</span></div><b>'+esc(p.home)+' vs '+esc(p.away)+'</b><div class="muted">'+esc(p.league)+' · '+esc(dateLabel(p.date,p.time))+'</div><div class="market-grid" style="margin-top:10px">'+qualifiedMarkets+'</div><div class="statline"><span>Expected goals</span><b>'+p.eh.toFixed(2)+' – '+p.ea.toFixed(2)+' ('+p.total.toFixed(2)+' total)</b></div><small>'+esc(htxt)+'<br>Home venue sample: '+p.homeN+' · Away venue sample: '+p.awayN+'.</small></div>';
    }).join('');
