@@ -885,7 +885,7 @@ function renderFootballVideos(){
  if(!footballVideoCache.length){host.innerHTML='<div class="news-empty">Official video feeds are temporarily unavailable. Try REFRESH VIDEOS later.</div>';return}
  host.innerHTML=footballVideoCache.map((item,index)=>{
   const thumb=safeNewsMedia(item.thumbnail)||'https://i.ytimg.com/vi/'+encodeURIComponent(item.videoId)+'/hqdefault.jpg';
-  return '<article class="news-item news-video-item" role="button" tabindex="0" data-video-index="'+index+'"><div class="news-video-thumb"><img src="'+esc(thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer"><span>▶ PLAY VIDEO</span></div><span class="news-category">'+esc(item.publisher)+'</span><h3>'+esc(item.title)+'</h3><div class="news-meta">'+esc(newsDate(item.pubDate))+'</div></article>';
+  return '<article class="news-item news-video-item" role="button" tabindex="0" data-video-index="'+index+'"><div class="news-video-thumb"><img src="'+esc(thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer"><span>▶ PLAY VIDEO</span></div><h3>'+esc(item.title)+'</h3><div class="news-meta">'+esc(newsDate(item.pubDate))+'</div></article>';
  }).join('');
 }
 $('footballVideoList')?.addEventListener('click',event=>{const card=event.target.closest('[data-video-index]');if(card)openFootballVideo(footballVideoCache[Number(card.dataset.videoIndex)]);});
