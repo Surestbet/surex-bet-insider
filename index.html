@@ -127,7 +127,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 <section class="card home-only news-desk" id="footballNewsSection" aria-labelledby="footballNewsTitle">
 <div class="news-heading"><div><div class="hero-kicker">WORLD FOOTBALL ROUND-UP</div><h2 id="footballNewsTitle">FOOTBALL NEWS</h2></div><div class="news-live-label">AUTOMATIC NEWS FEED</div></div>
 <p class="muted" style="font-size:12px;margin:8px 0 4px">Latest headlines, match reports, results, previews, transfers and league updates from across world football.</p>
-<div class="news-filters news-source-filters" id="footballNewsSources" role="group" aria-label="Choose football publisher"></div>
+ 
 <div class="news-filters" id="footballNewsFilters" role="group" aria-label="Filter football news">
 <button type="button" class="active" data-news-category="all">ALL NEWS</button><button type="button" data-news-category="premier">PREMIER LEAGUE</button><button type="button" data-news-category="laliga">LA LIGA</button><button type="button" data-news-category="seriea">SERIE A</button><button type="button" data-news-category="bundesliga">BUNDESLIGA</button><button type="button" data-news-category="ligue1">LIGUE 1</button><button type="button" data-news-category="europe">EUROPEAN CUPS</button><button type="button" data-news-category="africa">AFRICA & NIGERIA</button><button type="button" data-news-category="transfers">TRANSFERS</button>
 </div>
@@ -812,7 +812,7 @@ function renderFootballNews(items){
   const title=newsPlainText(item.title)||'Football news update';
   const summary=newsPlainText(item.description||item.content||'').slice(0,220);
   const photo=newsImage(item);
-  return '<article class="news-item" role="button" tabindex="0" data-news-story="'+index+'">'+(photo?'<img class="news-thumb" src="'+esc(photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<div class="news-no-image">⚽ FOOTBALL NEWS</div>')+'<span class="news-category">'+esc(publisher)+'</span><h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=220?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(newsDate(item.pubDate))+'</span><span>OPEN STORY →</span></div></article>';
+  return '<article class="news-item" role="button" tabindex="0" data-news-story="'+index+'">'+(photo?'<img class="news-thumb" src="'+esc(photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<div class="news-no-image">⚽ FOOTBALL NEWS</div>')+'<h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=220?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(newsDate(item.pubDate))+'</span><span>OPEN STORY →</span></div></article>';
  }).join('');
 }
 function openFootballNewsStory(index){
