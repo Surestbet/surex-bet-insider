@@ -1,4 +1,4 @@
--- SUREX BET INSIDER: visitor feedback table
+-- SUREX BET INSIDER: visitor feedback table and private admin read access
 -- Run this entire script in Supabase SQL Editor for project vqdchidrwbfumprwoljz.
 
 create table if not exists public.visitor_feedback (
@@ -24,7 +24,22 @@ with check (
   and (visitor_name is null or char_length(visitor_name) <= 80)
 );
 
+drop policy if exists "Approved admins can read visitor feedback" on public.visitor_feedback;
+create policy "Approved admins can read visitor feedback"
+on public.visitor_feedback
+for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.manual_pick_admins admins
+    where admins.user_id = (select auth.uid())
+  )
+);
+
 revoke all on table public.visitor_feedback from anon, authenticated;
 grant insert on table public.visitor_feedback to anon, authenticated;
+grant select on table public.visitor_feedback to authenticated;
 
 -- Visitors can submit feedback but cannot read, edit, or delete submissions.
+-- Only users listed in public.manual_pick_admins can read feedback.
