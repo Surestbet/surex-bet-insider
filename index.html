@@ -807,7 +807,7 @@ async function fetchPublisherRSS(feedUrl){
 }
 function renderFootballNews(items){
  const host=$('footballNewsList');if(!host)return;
- if(!items.length){host.innerHTML='<div class="news-empty">No stories are available for this filter right now. Choose another publisher or refresh.</div>';return}
+ if(!items.length){host.innerHTML='<div class="news-empty">No stories are available for this filter right now. Try another category or refresh.</div>';return}
  host.innerHTML=items.slice(0,18).map((item,index)=>{
   const title=newsPlainText(item.title)||'Football news update';
   const summary=newsPlainText(item.description||item.content||'').slice(0,220);
@@ -816,7 +816,7 @@ function renderFootballNews(items){
  }).join('');
 }
 function openFootballNewsStory(index){
- const item=footballNewsCache.get(footballNewsSource+':'+footballNewsCategory)?.items?.[index];if(!item)return;
+ const item=footballNewsCache.get('all:'+footballNewsCategory)?.items?.[index];if(!item)return;
  const reader=$('footballNewsReader'),media=$('newsReaderMedia');
  $('newsReaderTitle').textContent=newsPlainText(item.title)||'Football news update';
  $('newsReaderMeta').textContent=newsDate(item.pubDate);
