@@ -171,7 +171,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 <button type="button" data-open-section="manualPicksSection"><span class="nav-icon">✓</span><span>PUBLISHED</span></button>
 <button type="button" data-open-section="liveScoresSection"><span class="nav-icon">◉</span><span>LIVE</span></button>
 <button type="button" data-open-section="searchMatchesSection"><span class="nav-icon">⌕</span><span>SEARCH</span></button>
-</nav><footer class="muted">SUREX BET INSIDER · Free informational analysis only · Not financial advice · Bet responsibly.</footer><div id="footballNewsReader" class="news-reader" role="dialog" aria-modal="true" aria-labelledby="newsReaderTitle" hidden><div class="news-reader-panel"><div class="news-reader-close"><button type="button" id="closeFootballNewsReader">✕ CLOSE</button></div><div class="hero-kicker">SUREX BET INSIDER · MATCH NEWS</div><h2 id="newsReaderTitle"></h2><div class="reader-meta" id="newsReaderMeta"></div><div id="newsReaderMedia"></div><div class="reader-copy" id="newsReaderCopy"></div></div></div></main>
+</nav><footer class="muted">SUREX BET INSIDER · Free informational analysis only · Not financial advice · Bet responsibly.</footer><div id="footballNewsReader" class="news-reader" role="dialog" aria-modal="true" aria-labelledby="newsReaderTitle" hidden><div class="news-reader-panel"><div class="news-reader-close"><button type="button" id="closeFootballNewsReader">✕ CLOSE</button></div><div class="hero-kicker">SUREX BET INSIDER · MATCH NEWS</div><h2 id="newsReaderTitle"></h2><div class="reader-meta" id="newsReaderMeta"></div><div id="newsReaderMedia"></div><div class="reader-copy" id="newsReaderCopy"></div><div id="newsReaderContinueWrap" class="news-reader-continue" hidden><a id="newsReaderContinue" target="_blank" rel="noopener noreferrer">CONTINUE READING FULL REPORT ↗</a><p class="muted">Open the complete report in a new tab.</p></div></div></div></main>
 <script>
 const $=id=>document.getElementById(id);
 let currentEvents=[],allFixtureEvents=[],selectedFixture=null,latestAnalysis=null,loadedRows=[],loadedFolder='',leagueDirectory=[];
@@ -834,38 +834,17 @@ function renderNewsArticleText(value){
  walk(doc.body,host);
  if(!host.textContent.trim())host.textContent=doc.body.textContent||raw;
 }
-let newsArticleRequest=0;
-async function fetchFullNewsArticle(articleUrl){
- const parsed=new URL(articleUrl);
- if(!['https:','http:'].includes(parsed.protocol))throw Error('Invalid article address');
- const proxy='https://r.jina.ai/https://'+parsed.host+parsed.pathname+parsed.search;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
- try{
-  const response=await fetch(proxy,{headers:{'Accept':'text/plain','X-Return-Format':'markdown'},cache:'no-store',signal:controller.signal});
-  if(!response.ok)throw Error('Full article service unavailable');
-  const body=(await response.text()).trim();
-  if(body.length<350)throw Error('Full article text was not returned');
-  return body;
- }finally{clearTimeout(timer);}
-}
 function openFootballNewsStory(index){
  const item=footballNewsCache.get('all:'+footballNewsCategory)?.items?.[index];if(!item)return;
- const request=++newsArticleRequest,reader=$('footballNewsReader'),media=$('newsReaderMedia');
+ const reader=$('footballNewsReader'),media=$('newsReaderMedia');
  $('newsReaderTitle').textContent=newsPlainText(item.title)||'Football news update';
  $('newsReaderMeta').textContent=newsDate(item.pubDate);
  const photo=newsImage(item);
  media.innerHTML=photo?'<img class="reader-image" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'';
  renderNewsArticleText(item.content||item.description||'');
+ const url=safeNewsMedia(item.link||''),wrap=$('newsReaderContinueWrap'),link=$('newsReaderContinue');
+ if(wrap&&link){if(url){link.href=url;wrap.hidden=false;}else{link.removeAttribute('href');wrap.hidden=true;}}
  reader.hidden=false;document.body.style.overflow='hidden';$('closeFootballNewsReader').focus();
- const host=$('newsReaderCopy'),feedText=newsPlainText(item.content||item.description||'');
- host.textContent=(feedText?feedText+'\n\n':'')+'Loading the full story…';
- fetchFullNewsArticle(item.link).then(full=>{
-  if(request!==newsArticleRequest||reader.hidden)return;
-  host.textContent=full;
- }).catch(()=>{
-  if(request!==newsArticleRequest||reader.hidden)return;
-  host.textContent=(feedText?feedText+'\n\n':'')+'The full article could not be loaded inside the site right now. The available news-feed summary is shown above; please try again shortly.';
- });
 }
 function openFootballVideo(item){
  const reader=$('footballNewsReader'),media=$('newsReaderMedia'),id=item.videoId;
