@@ -331,7 +331,7 @@ async function manualFindResults(day,force=false){
  const code=seasonCode(new Date(day+'T12:00:00+01:00'));
  const espnRows=await (async()=>{
   try{
-   const leagues=ESPN_SOCCER_LEAGUES;
+   const leagues=['all',...ESPN_SOCCER_LEAGUES];
    const groups=await batches(leagues,6,async league=>{
     try{
      const key='manual-results|'+league+'|'+day;
