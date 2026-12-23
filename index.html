@@ -209,34 +209,51 @@ function manualEscape(v){return esc(v)}
 function manualWAT(date,time){try{if(!date)return 'Match date not supplied';const ds=String(date).trim().slice(0,10),ts=String(time||'').trim();const dm=ds.match(/^(\d{4})-(\d{2})-(\d{2})$/),tm=ts.match(/^(\d{1,2}):(\d{2})/);if(!dm)return ds+' · Date format unavailable';if(!tm)return ds+' · Kick-off time not supplied';const y=Number(dm[1]),mo=Number(dm[2]),day=Number(dm[3]),hh=Number(tm[1]),mm=Number(tm[2]);if(mo<1||mo>12||day<1||day>31||hh>23||mm>59)return ds+' · '+tm[1]+':'+tm[2]+' WAT';const d=new Date(Date.UTC(y,mo-1,day,hh-1,mm));if(!Number.isFinite(d.getTime()))return ds+' · '+tm[1]+':'+tm[2]+' WAT';return new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(d)+' WAT'}catch(e){return (date?String(date).slice(0,10):'Date unavailable')+' · '+(time?String(time).slice(0,5)+' WAT':'Time unavailable')}}
 let manualSelectedDay='today',manualResultsCache={};
 function manualResultOutcome(selection,homeGoals,awayGoals){
- const s=String(selection||'').toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').trim(),total=homeGoals+awayGoals;
- if(/over\s*1[.,]5|over\s*1\.5|1\.5\s*over|2\+\s*total\s*goals/.test(s))return total>=2;
- if(/over\s*2[.,]5|over\s*2\.5|2\.5\s*over|3\+\s*total\s*goals/.test(s))return total>=3;
+ const s=String(selection||'').toLowerCase().normalize('NFKC').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim(),total=homeGoals+awayGoals;
+ if(/over\s*1[.,]5|1[.,]5\s*over|over\s*1\.5\s*goals|2\+\s*total\s*goals/.test(s))return total>=2;
+ if(/over\s*2[.,]5|2[.,]5\s*over|over\s*2\.5\s*goals|3\+\s*total\s*goals/.test(s))return total>=3;
  if(/under\s*1[.,]5|under\s*1\.5/.test(s))return total<=1;
  if(/under\s*2[.,]5|under\s*2\.5/.test(s))return total<=2;
- if(/both teams to score|btts/.test(s)){let yes=!/(no|not| - no)/.test(s);return yes?(homeGoals>0&&awayGoals>0):(homeGoals===0||awayGoals===0)}
- if(/\b1x\b|home or draw/.test(s))return homeGoals>=awayGoals;
- if(/\bx2\b|away or draw/.test(s))return awayGoals>=homeGoals;
- if(/\b12\b|draw no bet/.test(s))return homeGoals!==awayGoals;
- if(/\bhome win\b|home team to win|home victory/.test(s))return homeGoals>awayGoals;
- if(/\baway win\b|away team to win|away victory/.test(s))return awayGoals>homeGoals;
+ if(/both teams to score|\bbtts\b/.test(s)){const no=/\bno\b|\bnot\b/.test(s);return no?(homeGoals===0||awayGoals===0):(homeGoals>0&&awayGoals>0)}
+ if(/\b1\s*x\b|\b1x\b|home or draw|home\/draw/.test(s))return homeGoals>=awayGoals;
+ if(/\bx\s*2\b|\b2\s*x\b|\bx2\b|\b2x\b|away or draw|away\/draw/.test(s))return awayGoals>=homeGoals;
+ if(/\bhome win\b|\bhome team to win\b|\bhome victory\b|\bhome\s*\(1\)\b/.test(s))return homeGoals>awayGoals;
+ if(/\baway win\b|\baway team to win\b|\baway victory\b|\baway\s*\(2\)\b/.test(s))return awayGoals>homeGoals;
  if(/\b(draw|match draw|tie)\b/.test(s))return homeGoals===awayGoals;
  return null;
 }
+function manualTeamKey(name){
+ let x=norm(name).replace(/\b(football club|fc|afc|cf|sc)\b/g,' ').replace(/\s+/g,' ').trim();
+ const aliases={'manchester united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','paris saint-germain':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club'};
+ return aliases[x]||x;
+}
+function manualSameTeam(a,b){
+ const x=manualTeamKey(a),y=manualTeamKey(b);
+ if(!x||!y)return false;
+ if(x===y)return true;
+ return x.length>=7&&y.length>=7&&(x.includes(y)||y.includes(x));
+}
 async function manualFindResults(day){
- if(manualResultsCache[day])return manualResultsCache[day];
- let leagues=await loadLeagueDirectory(),code=seasonCode(new Date(day+'T12:00:00+01:00'));
- const groups=await batches(leagues,10,async league=>{
-  try{let rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>r.date===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null).map(r=>({...r,league:league.name}))}catch(e){return []}
+ if(Object.prototype.hasOwnProperty.call(manualResultsCache,day)&&manualResultsCache[day].length)return manualResultsCache[day];
+ const leagues=await loadLeagueDirectory(),code=seasonCode(new Date(day+'T12:00:00+01:00'));
+ const groups=await batches(leagues,8,async league=>{
+  try{
+   const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');
+   return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder}));
+  }catch(e){return []}
  });
- manualResultsCache[day]=groups.flat();return manualResultsCache[day];
+ const all=groups.flat();
+ if(all.length)manualResultsCache[day]=all;
+ return all;
 }
 function manualMatchResult(p,rows){
- const found=rows.find(r=>(norm(r.home)===norm(p.home_team)&&norm(r.away)===norm(p.away_team))||(norm(r.home)===norm(p.away_team)&&norm(r.away)===norm(p.home_team)));
- if(!found)return null;
- let hg=num(found.ft_home),ag=num(found.ft_away);
- if(norm(found.home)===norm(p.away_team)&&norm(found.away)===norm(p.home_team))[hg,ag]=[ag,hg];
- return {home:hg,away:ag};
+ const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
+ if(!matches.length)return null;
+ const wanted=norm(p.competition||'');
+ matches.sort((a,b)=>(norm(b.league).includes(wanted)||wanted.includes(norm(b.league))?1:0)-(norm(a.league).includes(wanted)||wanted.includes(norm(a.league))?1:0));
+ const found=matches[0];let hg=num(found.ft_home),ag=num(found.ft_away);
+ if(manualSameTeam(found.home,p.away_team)&&manualSameTeam(found.away,p.home_team))[hg,ag]=[ag,hg];
+ return Number.isFinite(hg)&&Number.isFinite(ag)?{home:hg,away:ag}:null;
 }
 async function loadManualPicks(){
  const status=$('manualPicksStatus'),list=$('manualPicksList'),today=localDate();
