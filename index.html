@@ -314,38 +314,39 @@ function manualResultOutcome(selection,homeGoals,awayGoals){
  return null;
 }
 function manualTeamKey(name){
- let x=norm(name).replace(/\b(football club|fc|afc|cf|sc)\b/g,' ').replace(/\s+/g,' ').trim();
- const aliases={'manchester united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','paris saint-germain':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club'};
+ let x=norm(String(name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\b(football club|fc|afc|cf|sc|club|the)\b/g,' ').replace(/\s+/g,' ').trim();
+ const aliases={'manchester united':'man utd','man united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','psg':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club','atletico madrid':'atletico','wolves':'wolverhampton wanderers'};
  return aliases[x]||x;
 }
 function manualSameTeam(a,b){
  const x=manualTeamKey(a),y=manualTeamKey(b);
  if(!x||!y)return false;
  if(x===y)return true;
- return x.length>=7&&y.length>=7&&(x.includes(y)||y.includes(x));
+ if(Math.min(x.length,y.length)>=5&&(x.includes(y)||y.includes(x)))return true;
+ const xt=x.split(' ').filter(Boolean),yt=y.split(' ').filter(Boolean);
+ return xt.length>=2&&yt.length>=2&&xt.filter(t=>yt.includes(t)).length>=Math.min(2,Math.min(xt.length,yt.length));
 }
-async function manualFindResults(day){
- if(Object.prototype.hasOwnProperty.call(manualResultsCache,day)&&manualResultsCache[day].length)return manualResultsCache[day];
- const leagues=await loadLeagueDirectory(),code=seasonCode(new Date(day+'T12:00:00+01:00'));
- const groups=await batches(leagues,8,async league=>{
-  try{
-   const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');
-   return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder}));
-  }catch(e){return []}
- });
- const all=groups.flat();
- if(all.length)manualResultsCache[day]=all;
- return all;
+async function manualFindResults(day,force=false){
+ if(!force&&Object.prototype.hasOwnProperty.call(manualResultsCache,day)&&manualResultsCache[day].length)return manualResultsCache[day];
+ const code=seasonCode(new Date(day+'T12:00:00+01:00'));
+ const [datasetRows,sportScoreRows]=await Promise.all([
+  (async()=>{try{const leagues=await loadLeagueDirectory();const groups=await batches(leagues,8,async league=>{try{const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder,source:'Open Matchday'}))}catch(e){return []}});return groups.flat()}catch(e){console.warn('Open Matchday results unavailable',e);return []}})(),
+  (async()=>{try{const url=LIVE_CENTRE_API+'v1/fixtures/?sport=football&date='+encodeURIComponent(day)+'&status=finished&limit=300';const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('SportScore HTTP '+response.status);const payload=await response.json();return liveCentreItems(payload).map(liveCentreShape).filter(m=>m.home&&m.away&&num(m.hs)!==null&&num(m.as)!==null&&(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(String(m.status||'').toUpperCase()))).map(m=>({home:m.home,away:m.away,ft_home:num(m.hs),ft_away:num(m.as),league:m.league||'SportScore',date:day,source:'SportScore'}))}catch(e){console.warn('SportScore finished results unavailable',e);return []}})()
+ ]);
+ const merged=[...sportScoreRows,...datasetRows];
+ if(merged.length)manualResultsCache[day]=merged;
+ return merged;
 }
 function manualMatchResult(p,rows){
  const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
  if(!matches.length)return null;
  const wanted=norm(p.competition||'');
- matches.sort((a,b)=>(norm(b.league).includes(wanted)||wanted.includes(norm(b.league))?1:0)-(norm(a.league).includes(wanted)||wanted.includes(norm(a.league))?1:0));
- const found=matches[0];let hg=num(found.ft_home),ag=num(found.ft_away);
+ matches.sort((a,b)=>((norm(b.league).includes(wanted)||wanted.includes(norm(b.league)))?1:0)-((norm(a.league).includes(wanted)||wanted.includes(norm(a.league)))?1:0));
+ const found=matches[0];let hg=num(found.ft_home??found.homeScore),ag=num(found.ft_away??found.awayScore);
  if(manualSameTeam(found.home,p.away_team)&&manualSameTeam(found.away,p.home_team))[hg,ag]=[ag,hg];
- return Number.isFinite(hg)&&Number.isFinite(ag)?{home:hg,away:ag}:null;
+ return Number.isFinite(hg)&&Number.isFinite(ag)?{home:hg,away:ag,source:found.source||'Open Matchday'}:null;
 }
+
 async function loadManualPicks(){
  const status=$('manualPicksStatus'),list=$('manualPicksList'),today=localDate();
  const day=manualSelectedDay==='today'?today:new Date(new Date(today+'T12:00:00+01:00').getTime()-86400000).toISOString().slice(0,10);
