@@ -107,7 +107,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 .news-category{display:inline-block;padding:4px 7px;border-radius:6px;background:#203752;color:#8fdcff;font-size:9px;font-weight:900;letter-spacing:.7px}
 .news-empty{padding:16px;border:1px dashed #53627b;border-radius:11px;color:#b7c7dc;margin-top:12px}
 @media(max-width:760px){.news-grid{grid-template-columns:1fr}.news-item{padding:13px}.news-item h3{font-size:14px}.news-desk{margin-top:10px}}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><!-- live-score-tracker-v1 -->
+.news-item{cursor:pointer;transition:transform .18s,border-color .18s}.news-item:hover{transform:translateY(-2px);border-color:#70c9ee}.news-thumb{display:block;width:100%;height:150px;object-fit:cover;border-radius:9px;margin:0 0 10px;background:#071426}.news-reader{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.94);padding:clamp(12px,3vw,30px);overflow:auto}.news-reader-panel{max-width:850px;margin:3vh auto;background:#0d1d32;border:1px solid #38516f;border-radius:16px;padding:clamp(15px,3vw,26px);color:#edf4ff;box-shadow:0 20px 80px #0009}.news-reader-close{display:flex;justify-content:flex-end;margin-bottom:10px}.news-reader-close button{border:1px solid #506987;border-radius:9px;background:#1b304a;color:#fff;padding:9px 14px;font-weight:800}.news-reader h2{font-size:clamp(20px,4vw,29px);line-height:1.3;margin:10px 0}.news-reader .reader-meta{color:#a8bdd8;font-size:11px;margin-bottom:14px}.news-reader .reader-image{width:100%;max-height:430px;object-fit:contain;background:#06101e;border-radius:12px;margin:8px 0 16px}.news-reader video{width:100%;max-height:430px;background:#000;border-radius:12px;margin:8px 0 16px}.news-reader .reader-copy{font-size:15px;line-height:1.8;color:#d8e4f4;white-space:pre-wrap}.news-reader[hidden]{display:none}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><!-- live-score-tracker-v1 -->
 </head><body><main class="wrap">
 <header><div class="brand"><div class="brand-mark" aria-label="Surestbet crowned football logo"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M10 20l10 7 12-17 12 17 10-7-4 17H14z" fill="#13223e" stroke="#fff0b0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="17" r="3" fill="#fff2bd"/><circle cx="32" cy="8" r="3" fill="#fff2bd"/><circle cx="44" cy="17" r="3" fill="#fff2bd"/><g class="header-football"><circle cx="32" cy="40" r="15" fill="#f8fbff" stroke="#15294b" stroke-width="3"/><path d="M32 31l7 5-3 9h-8l-3-9zM18 37l7-1m18 0l4 1M24 50l4-5m12 5l-4-5" fill="#13223e" stroke="#13223e" stroke-width="3" stroke-linejoin="round"/></g><path d="M8 56h48" stroke="#13223e" stroke-width="4" stroke-linecap="round"/></svg></div><div><div class="brand-name">SUREST<span>BET</span> INSIDER</div><div class="brand-sub">READ THE GAME. BET WITH INSIGHT.</div></div></div><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span></header>
 <section class="card home-only news-desk" id="footballNewsSection" aria-labelledby="footballNewsTitle">
@@ -154,7 +154,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 <button type="button" data-open-section="manualPicksSection"><span class="nav-icon">✓</span><span>PUBLISHED</span></button>
 <button type="button" data-open-section="liveScoresSection"><span class="nav-icon">◉</span><span>LIVE</span></button>
 <button type="button" data-open-section="searchMatchesSection"><span class="nav-icon">⌕</span><span>SEARCH</span></button>
-</nav><footer class="muted">SUREX BET INSIDER · Free informational analysis only · Not financial advice · Bet responsibly.</footer></main>
+</nav><footer class="muted">SUREX BET INSIDER · Free informational analysis only · Not financial advice · Bet responsibly.</footer><div id="footballNewsReader" class="news-reader" role="dialog" aria-modal="true" aria-labelledby="newsReaderTitle" hidden><div class="news-reader-panel"><div class="news-reader-close"><button type="button" id="closeFootballNewsReader">✕ CLOSE</button></div><div class="hero-kicker">SUREX BET INSIDER · MATCH NEWS</div><h2 id="newsReaderTitle"></h2><div class="reader-meta" id="newsReaderMeta"></div><div id="newsReaderMedia"></div><div class="reader-copy" id="newsReaderCopy"></div></div></div></main>
 <script>
 const $=id=>document.getElementById(id);
 let currentEvents=[],allFixtureEvents=[],selectedFixture=null,latestAnalysis=null,loadedRows=[],loadedFolder='',leagueDirectory=[];
@@ -751,17 +751,36 @@ const footballNewsTopics={
 let footballNewsCategory='all',footballNewsTimer=null,footballNewsCache=new Map();
 function newsPlainText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return (box.textContent||box.innerText||'').replace(/\s+/g,' ').trim()}
 function newsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d)+' WAT'}
+function safeNewsMedia(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}
 function renderFootballNews(items){
  const host=$('footballNewsList');if(!host)return;
  if(!items.length){host.innerHTML='<div class="news-empty">No stories were returned for this category right now. Try refreshing or choose All News.</div>';return}
- host.innerHTML=items.slice(0,18).map(item=>{
+ host.innerHTML=items.slice(0,18).map((item,index)=>{
   const title=newsPlainText(item.title)||'Football news update';
   const summary=newsPlainText(item.description||item.content||item.contentSnippet).slice(0,240);
-  let url='';try{const u=new URL(item.link);if(u.protocol==='https:'||u.protocol==='http:')url=u.href}catch(_){}
   const publisher=newsPlainText(item.author||item.source?.title||'Football news desk').slice(0,55);
-  return '<article class="news-item"><span class="news-category">'+esc(footballNewsCategory==='all'?'FOOTBALL':footballNewsCategory.toUpperCase())+'</span><h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=240?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(publisher)+'</span><span>'+esc(newsDate(item.pubDate))+'</span></div>'+(url?'<p><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">READ FULL STORY ↗</a></p>':'')+'</article>';
+  const photo=safeNewsMedia(item.thumbnail||item.enclosure?.link||'');
+  return '<article class="news-item" role="button" tabindex="0" data-news-story="'+index+'">'+(photo?'<img class="news-thumb" src="'+esc(photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="news-category">'+esc(footballNewsCategory==='all'?'FOOTBALL':footballNewsCategory.toUpperCase())+'</span><h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=240?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(publisher)+'</span><span>'+esc(newsDate(item.pubDate))+'</span></div><p><span class="news-read-label">READ STORY INSIDE SITE →</span></p></article>';
  }).join('');
 }
+function openFootballNewsStory(index){
+ const item=footballNewsCache.get(footballNewsCategory)?.items?.[index];if(!item)return;
+ const reader=$('footballNewsReader'),media=$('newsReaderMedia');
+ $('newsReaderTitle').textContent=newsPlainText(item.title)||'Football news update';
+ $('newsReaderMeta').textContent=[newsPlainText(item.author||item.source?.title||'Football News'),newsDate(item.pubDate)].filter(Boolean).join(' · ');
+ const photo=safeNewsMedia(item.thumbnail||item.enclosure?.link||'');
+ const enclosure=safeNewsMedia(item.enclosure?.link||''),mime=String(item.enclosure?.type||'').toLowerCase();
+ if(enclosure&&mime.startsWith('video/'))media.innerHTML='<video controls playsinline preload="metadata" src="'+esc(enclosure)+'"></video>';
+ else media.innerHTML=photo?'<img class="reader-image" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'';
+ $('newsReaderCopy').textContent=newsPlainText(item.content||item.description||item.contentSnippet||'')||'The news provider did not include additional story text in its feed.';
+ reader.hidden=false;document.body.style.overflow='hidden';$('closeFootballNewsReader').focus();
+}
+function closeFootballNewsStory(){const reader=$('footballNewsReader');if(reader){reader.hidden=true;document.body.style.overflow='';}}
+$('footballNewsList')?.addEventListener('click',event=>{const card=event.target.closest('[data-news-story]');if(card)openFootballNewsStory(Number(card.dataset.newsStory));});
+$('footballNewsList')?.addEventListener('keydown',event=>{const card=event.target.closest('[data-news-story]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openFootballNewsStory(Number(card.dataset.newsStory));}});
+$('closeFootballNewsReader')?.addEventListener('click',closeFootballNewsStory);
+$('footballNewsReader')?.addEventListener('click',event=>{if(event.target.id==='footballNewsReader')closeFootballNewsStory();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFootballNewsStory();});
 async function loadFootballNews(force=false){
  const status=$('footballNewsStatus'),host=$('footballNewsList');if(!status||!host)return;
  const category=footballNewsCategory,now=Date.now(),cached=footballNewsCache.get(category);
