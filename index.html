@@ -87,9 +87,39 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 @media(prefers-reduced-motion:reduce){
  header:before,.brand-mark,.brand-mark:after,.header-football,.header-status-dot{animation:none!important}
 }
+
+/* Automatic football news desk */
+.news-desk{border-color:rgba(105,215,255,.3);background:linear-gradient(145deg,rgba(14,31,55,.97),rgba(8,18,35,.98))}
+.news-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.news-heading h2{margin:0;color:#fff;font-size:clamp(18px,3vw,22px);letter-spacing:.5px}
+.news-live-label{display:inline-flex;align-items:center;gap:7px;color:#9ce6c1;font-size:10px;font-weight:900;letter-spacing:1px}
+.news-live-label:before{content:"";width:7px;height:7px;border-radius:50%;background:#76d6a2;box-shadow:0 0 0 4px rgba(118,214,162,.12)}
+.news-filters{display:flex;gap:7px;overflow-x:auto;padding:12px 1px 8px;scrollbar-width:thin}
+.news-filters button{flex:none;border:1px solid #344b68;border-radius:999px;background:#101f35;color:#c7d5e8;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+.news-filters button.active{background:#f4c542;color:#101827;border-color:#f4c542}
+.news-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9eb5d7;font-size:10px}
+.news-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
+.news-item{min-width:0;padding:14px;border:1px solid #304967;border-radius:13px;background:linear-gradient(145deg,#12243d,#0b1729)}
+.news-item h3{font-size:15px;line-height:1.4;color:#f4f7fc;margin:8px 0}
+.news-item p{font-size:12px;line-height:1.55;color:#b5c5da;margin:7px 0 11px}
+.news-item a{font-size:11px;font-weight:900;text-decoration:none;color:#f4d37f}
+.news-item a:hover{text-decoration:underline}
+.news-category{display:inline-block;padding:4px 7px;border-radius:6px;background:#203752;color:#8fdcff;font-size:9px;font-weight:900;letter-spacing:.7px}
+.news-empty{padding:16px;border:1px dashed #53627b;border-radius:11px;color:#b7c7dc;margin-top:12px}
+@media(max-width:760px){.news-grid{grid-template-columns:1fr}.news-item{padding:13px}.news-item h3{font-size:14px}.news-desk{margin-top:10px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><!-- live-score-tracker-v1 -->
 </head><body><main class="wrap">
 <header><div class="brand"><div class="brand-mark" aria-label="Surestbet crowned football logo"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M10 20l10 7 12-17 12 17 10-7-4 17H14z" fill="#13223e" stroke="#fff0b0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="17" r="3" fill="#fff2bd"/><circle cx="32" cy="8" r="3" fill="#fff2bd"/><circle cx="44" cy="17" r="3" fill="#fff2bd"/><g class="header-football"><circle cx="32" cy="40" r="15" fill="#f8fbff" stroke="#15294b" stroke-width="3"/><path d="M32 31l7 5-3 9h-8l-3-9zM18 37l7-1m18 0l4 1M24 50l4-5m12 5l-4-5" fill="#13223e" stroke="#13223e" stroke-width="3" stroke-linejoin="round"/></g><path d="M8 56h48" stroke="#13223e" stroke-width="4" stroke-linecap="round"/></svg></div><div><div class="brand-name">SUREST<span>BET</span> INSIDER</div><div class="brand-sub">READ THE GAME. BET WITH INSIGHT.</div></div></div><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span></header>
+<section class="card home-only news-desk" id="footballNewsSection" aria-labelledby="footballNewsTitle">
+<div class="news-heading"><div><div class="hero-kicker">WORLD FOOTBALL ROUND-UP</div><h2 id="footballNewsTitle">FOOTBALL NEWS</h2></div><div class="news-live-label">AUTOMATIC NEWS FEED</div></div>
+<p class="muted" style="font-size:12px;margin:8px 0 4px">Latest headlines, match reports, results, previews, transfers and league updates from across world football.</p>
+<div class="news-filters" id="footballNewsFilters" role="group" aria-label="Filter football news">
+<button type="button" class="active" data-news-category="all">ALL NEWS</button><button type="button" data-news-category="premier">PREMIER LEAGUE</button><button type="button" data-news-category="laliga">LA LIGA</button><button type="button" data-news-category="seriea">SERIE A</button><button type="button" data-news-category="bundesliga">BUNDESLIGA</button><button type="button" data-news-category="ligue1">LIGUE 1</button><button type="button" data-news-category="europe">EUROPEAN CUPS</button><button type="button" data-news-category="africa">AFRICA & NIGERIA</button><button type="button" data-news-category="transfers">TRANSFERS</button>
+</div>
+<div class="news-meta"><span id="footballNewsStatus" aria-live="polite">Loading latest football news…</span><button type="button" class="btn secondary" id="refreshFootballNews">↻ REFRESH NEWS</button></div>
+<div class="news-grid" id="footballNewsList"><div class="news-empty">Connecting to football news feeds…</div></div>
+<p class="muted" style="font-size:10px;margin:12px 0 0">News headlines and summaries are provided by publishers. Select READ FULL STORY to visit the original report. Feed refreshes automatically. Live scores and in-match events are available in the Live Scores Centre.</p>
+</section>
 <section class="card hero-card home-only" id="homeHero"><div class="hero-kicker">THE MATCH INTELLIGENCE ROOM</div><h1>Predictions built on match evidence.</h1><p class="muted">SUREX BET INSIDER analyses historical match results and available statistics. Each market is calculated separately. If the data is missing or too limited, the site will show no prediction instead of making up a tip.</p><div class="notice warning">No bet is safe or guaranteed. A high model estimate is not a promise of winning. Always compare the market odds and only risk money you can afford to lose.</div></section>
 <section class="card home-only" id="homeDashboard"><h2>DASHBOARD</h2><div class="home-nav"><button class="btn" type="button" data-open-section="dailyPicksSection">DAILY SMART PICKS</button><button class="btn secondary" type="button" data-open-section="manualPicksSection">PUBLISHED PICKS</button><button class="btn secondary" type="button" data-open-section="searchMatchesSection">SEARCH UPCOMING MATCHES</button><button class="btn secondary" type="button" data-open-section="liveScoresSection">LIVE SCORES CENTRE</button><button class="btn secondary" type="button" data-open-section="selectMatchesSection">SELECT MATCHES</button></div></section>
 <section class="card home-only" id="visitorFeedbackSection">
@@ -705,4 +735,63 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch
   finally{button.disabled=false;button.textContent='SEND FEEDBACK';}
  });
 })();
+
+/* SUREX automatic football news */
+const footballNewsTopics={
+ all:'football news match reports results latest',
+ premier:'Premier League football news match reports results',
+ laliga:'La Liga Spanish football news match reports',
+ seriea:'Serie A Italian football news match reports',
+ bundesliga:'Bundesliga German football news match reports',
+ ligue1:'Ligue 1 French football news match reports',
+ europe:'UEFA Champions League Europa League football news',
+ africa:'African football news Nigeria Super Eagles CAF',
+ transfers:'football transfer news rumours confirmed signings'
+};
+let footballNewsCategory='all',footballNewsTimer=null,footballNewsCache=new Map();
+function newsPlainText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return (box.textContent||box.innerText||'').replace(/\s+/g,' ').trim()}
+function newsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d)+' WAT'}
+function renderFootballNews(items){
+ const host=$('footballNewsList');if(!host)return;
+ if(!items.length){host.innerHTML='<div class="news-empty">No stories were returned for this category right now. Try refreshing or choose All News.</div>';return}
+ host.innerHTML=items.slice(0,18).map(item=>{
+  const title=newsPlainText(item.title)||'Football news update';
+  const summary=newsPlainText(item.description||item.content||item.contentSnippet).slice(0,240);
+  let url='';try{const u=new URL(item.link);if(u.protocol==='https:'||u.protocol==='http:')url=u.href}catch(_){}
+  const publisher=newsPlainText(item.author||item.source?.title||'Football news desk').slice(0,55);
+  return '<article class="news-item"><span class="news-category">'+esc(footballNewsCategory==='all'?'FOOTBALL':footballNewsCategory.toUpperCase())+'</span><h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=240?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(publisher)+'</span><span>'+esc(newsDate(item.pubDate))+'</span></div>'+(url?'<p><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">READ FULL STORY ↗</a></p>':'')+'</article>';
+ }).join('');
+}
+async function loadFootballNews(force=false){
+ const status=$('footballNewsStatus'),host=$('footballNewsList');if(!status||!host)return;
+ const category=footballNewsCategory,now=Date.now(),cached=footballNewsCache.get(category);
+ if(!force&&cached&&now-cached.time<10*60*1000){renderFootballNews(cached.items);status.textContent='Updated '+newsDate(cached.time)+' · '+cached.items.length+' stories';return}
+ status.textContent='Fetching latest '+(category==='all'?'football':category)+' stories…';
+ if(!cached)host.innerHTML='<div class="news-empty">Loading stories from football publishers…</div>';
+ try{
+  const query=footballNewsTopics[category]||footballNewsTopics.all;
+  const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+'&hl=en-NG&gl=NG&ceid=NG:en';
+  const endpoint='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
+  const response=await fetch(endpoint,{cache:'no-store'});
+  if(!response.ok)throw new Error('News service returned HTTP '+response.status);
+  const payload=await response.json();
+  if(payload.status!=='ok'||!Array.isArray(payload.items))throw new Error(payload.message||'The news feed is temporarily unavailable.');
+  const items=payload.items.filter(x=>x&&x.title&&x.link).sort((a,b)=>new Date(b.pubDate||0)-new Date(a.pubDate||0));
+  footballNewsCache.set(category,{time:now,items});
+  if(footballNewsCategory===category){renderFootballNews(items);status.textContent=items.length+' stories · updated '+newsDate(now);}
+ }catch(error){
+  if(cached){renderFootballNews(cached.items);status.textContent='Showing saved headlines · refresh unavailable';}
+  else{host.innerHTML='<div class="news-empty">Football news is temporarily unavailable. Please check your internet connection and tap REFRESH NEWS to try again.</div>';status.textContent='News feed connection unavailable';}
+  console.warn('Football news feed error',error);
+ }
+}
+$('footballNewsFilters')?.addEventListener('click',event=>{
+ const button=event.target.closest('[data-news-category]');if(!button)return;
+ footballNewsCategory=button.dataset.newsCategory;
+ document.querySelectorAll('#footballNewsFilters [data-news-category]').forEach(b=>b.classList.toggle('active',b===button));
+ loadFootballNews();
+});
+$('refreshFootballNews')?.addEventListener('click',()=>loadFootballNews(true));
+loadFootballNews();
+if(!footballNewsTimer)footballNewsTimer=setInterval(()=>{if(!document.hidden&&(!document.querySelector('.page-section.active')||!document.querySelector('.page-section.active').id))loadFootballNews(true)},15*60*1000);
 </script></body></html>
