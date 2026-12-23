@@ -1,13 +1,9 @@
 // Supabase Edge Function: football-data
-// Deploy as: supabase/functions/football-data/index.ts
 // Required secret: API_FOOTBALL_KEY
-// Configure this function with verify_jwt = false; it validates the public site origin.
+// Configure verify_jwt = false. The API key remains server-side.
 
 const API_BASE = "https://v3.football.api-sports.io";
-const ALLOWED_ORIGINS = new Set([
-  "https://surestbet.github.io",
-]);
-
+const ALLOWED_ORIGINS = new Set(["https://surestbet.github.io"]);
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -16,8 +12,9 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : "https://surestbet.github.io";
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://surestbet.github.io" } });
+    return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowOrigin } });
   }
   if (!ALLOWED_ORIGINS.has(origin)) {
     return Response.json({ error: "Origin not allowed" }, { status: 403, headers: corsHeaders });
@@ -35,33 +32,45 @@ Deno.serve(async (req) => {
   const action = url.searchParams.get("action") || "live";
   const params = new URLSearchParams();
   let endpoint = "/fixtures";
+  let cacheSeconds = 30;
 
   if (action === "live") {
     params.set("live", "all");
     params.set("timezone", "Africa/Lagos");
+    cacheSeconds = 30;
   } else if (action === "date") {
     const date = url.searchParams.get("date") || new Date().toISOString().slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return Response.json({ error: "Invalid date. Use YYYY-MM-DD." }, { status: 400, headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
     }
     params.set("date", date);
     params.set("timezone", "Africa/Lagos");
-  } else if (action === "detail") {
+    cacheSeconds = 120;
+  } else if (["detail", "stats", "events", "lineups"].includes(action)) {
     const id = url.searchParams.get("id") || "";
-    if (!/^\\d+$/.test(id)) {
+    if (!/^\d+$/.test(id)) {
       return Response.json({ error: "A valid numeric fixture ID is required." }, { status: 400, headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
     }
-    params.set("id", id);
+    params.set("fixture", id);
+    if (action === "detail") {
+      params.set("id", id);
+      params.delete("fixture");
+      cacheSeconds = 60;
+    } else {
+      endpoint = action === "stats" ? "/fixtures/statistics" : action === "events" ? "/fixtures/events" : "/fixtures/lineups";
+      cacheSeconds = 90;
+    }
     params.set("timezone", "Africa/Lagos");
   } else if (action === "h2h") {
     const teams = url.searchParams.get("teams") || "";
-    if (!/^\\d+-\\d+$/.test(teams)) {
+    if (!/^\d+-\d+$/.test(teams)) {
       return Response.json({ error: "Team IDs must be supplied as home-away numeric IDs." }, { status: 400, headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
     }
     endpoint = "/fixtures/headtohead";
     params.set("h2h", teams);
     params.set("last", "10");
     params.set("timezone", "Africa/Lagos");
+    cacheSeconds = 300;
   } else {
     return Response.json({ error: "Unsupported action." }, { status: 400, headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
   }
@@ -77,7 +86,7 @@ Deno.serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Access-Control-Allow-Origin": origin,
-        "Cache-Control": action === "live" ? "public, max-age=30" : action === "detail" ? "public, max-age=45" : "public, max-age=300",
+        "Cache-Control": `public, max-age=${cacheSeconds}`,
       },
     });
   } catch (error) {
