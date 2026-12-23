@@ -65,7 +65,8 @@ Deno.serve(async (req) => {
         headers: { ...headers, "Cache-Control": "no-store" },
       });
     }
-    return Response.json({ response: body?.data ?? [], provider: "GOAL API" }, {
+    const data = body?.data ?? [];
+    return Response.json({ response: Array.isArray(data) ? data : data === null ? [] : [data], provider: "GOAL API" }, {
       status: 200,
       headers: { ...headers, "Cache-Control": "public, max-age=" + cacheSeconds },
     });
