@@ -127,7 +127,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 <section class="card home-only news-desk" id="footballNewsSection" aria-labelledby="footballNewsTitle">
 <div class="news-heading"><div><div class="hero-kicker">WORLD FOOTBALL ROUND-UP</div><h2 id="footballNewsTitle">FOOTBALL NEWS</h2></div><div class="news-live-label">AUTOMATIC NEWS FEED</div></div>
 <p class="muted" style="font-size:12px;margin:8px 0 4px">Latest headlines, match reports, results, previews, transfers and league updates from across world football.</p>
-<div class="news-filters news-source-filters" id="footballNewsSources" role="group" aria-label="Choose football publisher"><button type="button" class="active" data-news-source="all">ALL SOURCES</button><button type="button" data-news-source="bbc">BBC SPORT</button><button type="button" data-news-source="sky">SKY SPORTS</button><button type="button" data-news-source="goal">GOAL.COM</button></div>
+<div class="news-filters news-source-filters" id="footballNewsSources" role="group" aria-label="Choose football publisher"></div>
 <div class="news-filters" id="footballNewsFilters" role="group" aria-label="Filter football news">
 <button type="button" class="active" data-news-category="all">ALL NEWS</button><button type="button" data-news-category="premier">PREMIER LEAGUE</button><button type="button" data-news-category="laliga">LA LIGA</button><button type="button" data-news-category="seriea">SERIE A</button><button type="button" data-news-category="bundesliga">BUNDESLIGA</button><button type="button" data-news-category="ligue1">LIGUE 1</button><button type="button" data-news-category="europe">EUROPEAN CUPS</button><button type="button" data-news-category="africa">AFRICA & NIGERIA</button><button type="button" data-news-category="transfers">TRANSFERS</button>
 </div>
@@ -765,17 +765,9 @@ const footballNewsTopics={
  africa:'African football Nigeria Super Eagles CAF',
  transfers:'football transfer news'
 };
-const footballNewsSources={
- bbc:{name:'BBC SPORT',feed:'https://feeds.bbci.co.uk/sport/football/rss.xml'},
- sky:{name:'SKY SPORTS',feed:'https://www.skysports.com/rss/11095'},
- goal:{name:'GOAL.COM',feed:null}
-};
-const footballVideoChannels=[
- {name:'BBC SPORT',id:'UCW6-BQWFA70Dyyc7ZpZ9Xlg'},
- {name:'SKY SPORTS FOOTBALL',id:'UCNAf1k0yIjyGu3k9BwAg3lg'},
- {name:'GOAL',id:'UCjVd6vTuoAYLFYvX5TSK1aA'}
-];
-let footballNewsCategory='all',footballNewsSource='all',footballNewsTimer=null,footballNewsCache=new Map(),footballVideoCache=[];
+const footballNewsSources={bbc:{feed:'https://feeds.bbci.co.uk/sport/football/rss.xml'},sky:{feed:'https://www.skysports.com/rss/11095'}};
+const footballVideoChannels=[{id:'UCW6-BQWFA70Dyyc7ZpZ9Xlg'},{id:'UCNAf1k0yIjyGu3k9BwAg3lg'}];
+let footballNewsCategory='all',footballNewsTimer=null,footballNewsCache=new Map(),footballVideoCache=[];
 function newsPlainText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return (box.textContent||box.innerText||'').replace(/\s+/g,' ').trim()}
 function newsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d)+' WAT'}
 function safeNewsMedia(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}
@@ -813,17 +805,12 @@ async function fetchPublisherRSS(feedUrl){
   });
  }
 }
-function goalFeedUrl(){
- const query=(footballNewsCategory==='all'?'football news':footballNewsTopics[footballNewsCategory]||'football news')+' site:goal.com';
- return 'https://news.google.com/rss/search?q='+encodeURIComponent(query)+'&hl=en-NG&gl=NG&ceid=NG:en';
-}
 function renderFootballNews(items){
  const host=$('footballNewsList');if(!host)return;
  if(!items.length){host.innerHTML='<div class="news-empty">No stories are available for this filter right now. Choose another publisher or refresh.</div>';return}
  host.innerHTML=items.slice(0,18).map((item,index)=>{
   const title=newsPlainText(item.title)||'Football news update';
   const summary=newsPlainText(item.description||item.content||'').slice(0,220);
-  const publisher=item._publisher||newsPlainText(item.author||'Football news desk').slice(0,55);
   const photo=newsImage(item);
   return '<article class="news-item" role="button" tabindex="0" data-news-story="'+index+'">'+(photo?'<img class="news-thumb" src="'+esc(photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<div class="news-no-image">⚽ FOOTBALL NEWS</div>')+'<span class="news-category">'+esc(publisher)+'</span><h3>'+esc(title)+'</h3>'+(summary?'<p>'+esc(summary)+(summary.length>=220?'…':'')+'</p>':'')+'<div class="news-meta"><span>'+esc(newsDate(item.pubDate))+'</span><span>OPEN STORY →</span></div></article>';
  }).join('');
@@ -832,22 +819,19 @@ function openFootballNewsStory(index){
  const item=footballNewsCache.get(footballNewsSource+':'+footballNewsCategory)?.items?.[index];if(!item)return;
  const reader=$('footballNewsReader'),media=$('newsReaderMedia');
  $('newsReaderTitle').textContent=newsPlainText(item.title)||'Football news update';
- $('newsReaderMeta').textContent=[item._publisher||'Football News',newsDate(item.pubDate)].filter(Boolean).join(' · ');
+ $('newsReaderMeta').textContent=newsDate(item.pubDate);
  const photo=newsImage(item);
  media.innerHTML=photo?'<img class="reader-image" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'';
  $('newsReaderCopy').textContent=newsPlainText(item.content||item.description||'')||'The publisher did not include a longer summary in its public feed.';
- let link=$('newsReaderOriginalLink');
- if(!link){link=document.createElement('a');link.id='newsReaderOriginalLink';link.className='news-original-link';link.target='_blank';link.rel='noopener noreferrer';link.textContent='READ FULL REPORT AT '+(item._publisher||'PUBLISHER')+' ↗';$('newsReaderCopy').after(link);}
- link.href=safeNewsMedia(item.link)||'#';link.textContent='READ FULL REPORT AT '+(item._publisher||'PUBLISHER')+' ↗';link.hidden=!safeNewsMedia(item.link);
  reader.hidden=false;document.body.style.overflow='hidden';$('closeFootballNewsReader').focus();
 }
 function openFootballVideo(item){
  const reader=$('footballNewsReader'),media=$('newsReaderMedia'),id=item.videoId;
  if(!id)return;
  $('newsReaderTitle').textContent=item.title||'Football video';
- $('newsReaderMeta').textContent=(item.publisher||'Official football video')+' · '+newsDate(item.pubDate);
+ $('newsReaderMeta').textContent=newsDate(item.pubDate);
  media.innerHTML='<div class="news-video-player"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" title="'+esc(item.title||'Football video')+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="eager"></iframe></div>';
- $('newsReaderCopy').textContent='Official video from '+(item.publisher||'the publisher')+'. If playback is unavailable, the publisher may have disabled embedding for this video.';
+ $('newsReaderCopy').textContent='If playback is unavailable, this video may not be available for embedding.';
  const link=$('newsReaderOriginalLink');if(link)link.hidden=true;
  reader.hidden=false;document.body.style.overflow='hidden';$('closeFootballNewsReader').focus();
 }
@@ -859,24 +843,23 @@ $('footballNewsReader')?.addEventListener('click',event=>{if(event.target.id==='
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFootballNewsStory();});
 async function loadFootballNews(force=false){
  const status=$('footballNewsStatus'),host=$('footballNewsList');if(!status||!host)return;
- const category=footballNewsCategory,source=footballNewsSource,key=source+':'+category,now=Date.now(),cached=footballNewsCache.get(key);
+ const category=footballNewsCategory,key='all:'+category,now=Date.now(),cached=footballNewsCache.get(key);
  if(!force&&cached&&now-cached.time<10*60*1000){renderFootballNews(cached.items);status.textContent='Updated '+newsDate(cached.time)+' · '+cached.items.length+' stories';return}
- status.textContent='Connecting to '+(source==='all'?'BBC Sport, Sky Sports and GOAL.com':footballNewsSources[source].name)+'…';
+ status.textContent='Loading latest football headlines…';
  host.innerHTML='<div class="news-empty">Loading verified football publisher feeds…</div>';
- const selected=source==='all'?Object.keys(footballNewsSources):[source];
+ const selected=Object.keys(footballNewsSources);
  const tasks=selected.map(async keyName=>{
-  const sourceInfo=footballNewsSources[keyName],feed=keyName==='goal'?goalFeedUrl():sourceInfo.feed;
-  const raw=await fetchPublisherRSS(feed);
-  return raw.filter(x=>x&&x.title&&x.link).map(x=>({...x,_publisher:sourceInfo.name,_source:keyName}));
+  const sourceInfo=footballNewsSources[keyName],raw=await fetchPublisherRSS(sourceInfo.feed);
+  return raw.filter(x=>x&&x.title&&x.link).map(x=>({...x}));
  });
  const settled=await Promise.allSettled(tasks);
  let items=settled.filter(x=>x.status==='fulfilled').flatMap(x=>x.value);
  items=items.filter(newsCategoryMatch).sort((a,b)=>new Date(b.pubDate||0)-new Date(a.pubDate||0));
  footballNewsCache.set(key,{time:now,items});
- if(footballNewsSource===source&&footballNewsCategory===category){
+ if(footballNewsCategory===category){
   renderFootballNews(items);
   const ok=settled.filter(x=>x.status==='fulfilled').length;
-  status.textContent=items.length+' stories · '+ok+' of '+selected.length+' publisher feeds connected · '+newsDate(now);
+  status.textContent=items.length+' stories · updated '+newsDate(now);
   if(!ok)status.textContent='Publisher feeds could not connect. Check your connection and refresh.';
  }
 }
@@ -890,7 +873,7 @@ async function loadFootballVideos(force=false){
   return raw.map(item=>{
    const link=safeNewsMedia(item.link||'');
    const id=(link.match(/[?&]v=([^&]+)/)||[])[1]||(item.guid||'').match(/yt:video:([^:]+)/)?.[1]||'';
-   return {title:newsPlainText(item.title),link,videoId:id,pubDate:item.pubDate,thumbnail:newsImage(item),publisher:channel.name};
+   return {title:newsPlainText(item.title),link,videoId:id,pubDate:item.pubDate,thumbnail:newsImage(item)};
   }).filter(x=>x.videoId&&x.title);
  });
  const settled=await Promise.allSettled(tasks);
@@ -907,12 +890,6 @@ function renderFootballVideos(){
 }
 $('footballVideoList')?.addEventListener('click',event=>{const card=event.target.closest('[data-video-index]');if(card)openFootballVideo(footballVideoCache[Number(card.dataset.videoIndex)]);});
 $('footballVideoList')?.addEventListener('keydown',event=>{const card=event.target.closest('[data-video-index]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openFootballVideo(footballVideoCache[Number(card.dataset.videoIndex)]);}});
-$('footballNewsSources')?.addEventListener('click',event=>{
- const button=event.target.closest('[data-news-source]');if(!button)return;
- footballNewsSource=button.dataset.newsSource;
- document.querySelectorAll('#footballNewsSources [data-news-source]').forEach(b=>b.classList.toggle('active',b===button));
- loadFootballNews(true);
-});
 $('footballNewsFilters')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-news-category]');if(!button)return;
  footballNewsCategory=button.dataset.newsCategory;
