@@ -159,68 +159,107 @@ function recentTeamGoals(rows,team,venue,limit=10){
 }
 function goalProbability(lambda,line){return Math.max(0,Math.min(1,1-poisson(lambda,Math.floor(line))))}
 function dailyGoalsCandidate(f,results,h2hRows){
- let home=recentTeamGoals(results,f.home,'home',8),away=recentTeamGoals(results,f.away,'away',8),homeAll=recentTeamGoals(results,f.home,'all',10),awayAll=recentTeamGoals(results,f.away,'all',10);
- let all=results.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null);
- if(home.n<4||away.n<4||homeAll.n<5||awayAll.n<5||all.length<20)return null;
- let leagueH=avg(all,r=>num(r.ft_home)),leagueA=avg(all,r=>num(r.ft_away)),shrink=(v,n,b)=>v===null?b:(v*n+b*5)/(n+5);
- let eh=Math.max(.08,(shrink(home.gf,home.n,leagueH)+shrink(away.ga,away.n,leagueH))/2);
- let ea=Math.max(.08,(shrink(away.gf,away.n,leagueA)+shrink(home.ga,home.n,leagueA))/2),total=eh+ea;
- let m15=goalProbability(total,1.5),m25=goalProbability(total,2.5);
- let h2h=h2hRows.filter(r=>((norm(r.home)===norm(f.home)&&norm(r.away)===norm(f.away))||(norm(r.home)===norm(f.away)&&norm(r.away)===norm(f.home)))&&num(r.ft_home)!==null&&num(r.ft_away)!==null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
- let h15=h2h.length?h2h.filter(r=>num(r.ft_home)+num(r.ft_away)>=2).length/h2h.length:null;
- let h25=h2h.length?h2h.filter(r=>num(r.ft_home)+num(r.ft_away)>=3).length/h2h.length:null;
- let hWeight=h2h.length>=3?.18:h2h.length===2?.10:0;
- let p15=hWeight?m15*(1-hWeight)+h15*hWeight:m15,p25=hWeight?m25*(1-hWeight)+h25*hWeight:m25;
- let recent15=(homeAll.over15+awayAll.over15)/2,recent25=(homeAll.over25+awayAll.over25)/2;
- let venueSupport=Math.min(home.n,away.n),sampleSupport=Math.min(homeAll.n,awayAll.n);
- let low15=p15>=.76&&recent15>=.62&&venueSupport>=5&&sampleSupport>=6&&(h2h.length<3||h15>=.50);
- let low25=p25>=.67&&recent25>=.55&&venueSupport>=5&&sampleSupport>=6&&(h2h.length<3||h25>=.50);
- let medium15=!low15&&p15>=.68&&recent15>=.50,medium25=!low25&&p25>=.57&&recent25>=.45;
- if(!low15&&!low25&&!medium15&&!medium25)return null;
- let reliability=Math.min(1,venueSupport/7)*.42+Math.min(1,sampleSupport/9)*.33+Math.min(1,all.length/100)*.15+(h2h.length>=3?.10:h2h.length===2?.05:0);
- let score=Math.max(low15?p15:0,low25?p25:0,medium15?p15*.96:0,medium25?p25*.96:0)+reliability*.08+Math.max(recent15,recent25)*.05;
- return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,p15,p25,recent15,recent25,h15,h25,h2hCount:h2h.length,homeN:home.n,awayN:away.n,homeAllN:homeAll.n,awayAllN:awayAll.n,low15,low25,medium15,medium25,score,reliability};
+ const valid=results.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null).sort((a,b)=>b.date.localeCompare(a.date));
+ const home=recentTeamGoals(valid,f.home,'home',10),away=recentTeamGoals(valid,f.away,'away',10),homeAll=recentTeamGoals(valid,f.home,'all',10),awayAll=recentTeamGoals(valid,f.away,'all',10);
+ if(home.n<5||away.n<5||homeAll.n<6||awayAll.n<6||valid.length<25)return null;
+ const leagueH=avg(valid,r=>num(r.ft_home)),leagueA=avg(valid,r=>num(r.ft_away));
+ const shrink=(v,n,b)=>v===null?b:(v*n+b*5)/(n+5);
+ const eh=Math.max(.05,(shrink(home.gf,home.n,leagueH)+shrink(away.ga,away.n,leagueH))/2);
+ const ea=Math.max(.05,(shrink(away.gf,away.n,leagueA)+shrink(home.ga,home.n,leagueA))/2);
+ const total=eh+ea,dist=(l)=>{let a=[],p=Math.exp(-l);a.push(p);for(let k=1;k<=12;k++){p*=l/k;a.push(p)}return a};
+ const hd=dist(eh),ad=dist(ea);let H=0,D=0,A=0,BTTS=0,zero=0;
+ for(let x=0;x<hd.length;x++)for(let y=0;y<ad.length;y++){let q=hd[x]*ad[y];if(x>y)H+=q;else if(x===y)D+=q;else A+=q;if(x>0&&y>0)BTTS+=q;if(x===0&&y===0)zero+=q}
+ const normP=H+D+A||1;H/=normP;D/=normP;A/=normP;
+ const over=line=>1-(()=>{let sum=0;for(let i=0;i<=Math.floor(line);i++)sum+=Math.exp(-total)*Math.pow(total,i)/factorial(i);return sum})();
+ const sampleMarket=(name,p,n,category,why)=>({name,p,n,category,why});
+ const markets=[];
+ const add=(name,p,n,category,why)=>{if(Number.isFinite(p)&&n>=5)markets.push(sampleMarket(name,Math.max(0,Math.min(1,p)),n,category,why))};
+ const support=Math.min(home.n,away.n),overall=Math.min(homeAll.n,awayAll.n);
+ add('HOME WIN',H,support,'Match result','Poisson score model from venue-adjusted scoring and conceding rates.');
+ add('AWAY WIN',A,support,'Match result','Poisson score model from venue-adjusted scoring and conceding rates.');
+ add('HOME OR DRAW',H+D,support,'Double chance','Home-win plus draw probability.');
+ add('AWAY OR DRAW',A+D,support,'Double chance','Away-win plus draw probability.');
+ add('EITHER HOME OR AWAY WIN',H+A,support,'Double chance','Probability of no draw.');
+ add('GOAL GOAL (BTTS YES)',BTTS,overall,'Both teams to score','Both teams scoring probability from independent expected-goal distributions.');
+ add('NO GOAL (0-0)',zero,overall,'Both teams to score','Estimated probability of a goalless match.');
+ [0.5,1.5,2.5,3.5,4.5].forEach(line=>{add('OVER '+line+' GOALS',over(line),overall,'Total goals','Poisson total-goals model; expected total '+total.toFixed(2)+'.');add('UNDER '+line+' GOALS',1-over(line),overall,'Total goals','Complement of the same total-goals model.')});
+ const htRows=valid.filter(r=>num(r.ht_home)!==null&&num(r.ht_away)!==null);
+ const teamRecent=(team,field,venue='all')=>{let t=norm(team),list=htRows.filter(r=>(norm(r.home)===t||norm(r.away)===t)&&(venue==='all'||(venue==='home'?norm(r.home)===t:norm(r.away)===t))).slice(0,10);return list};
+ const halfRows=htRows.filter(r=>num(r.ht_home)!==null&&num(r.ht_away)!==null);
+ const halfN=Math.min(teamRecent(f.home,'ht','all').length,teamRecent(f.away,'ht','all').length);
+ if(halfN>=5){
+  const relevant=halfRows.filter(r=>norm(r.home)===norm(f.home)||norm(r.away)===norm(f.home)||norm(r.home)===norm(f.away)||norm(r.away)===norm(f.away));
+  const first= relevant.filter(r=>num(r.ht_home)+num(r.ht_away)>=1).length/Math.max(1,relevant.length);
+  const secondRows=valid.filter(r=>num(r.ht_home)!==null&&num(r.ht_away)!==null);
+  const second=secondRows.filter(r=>(norm(r.home)===norm(f.home)||norm(r.away)===norm(f.home)||norm(r.home)===norm(f.away)||norm(r.away)===norm(f.away))&&((num(r.ft_home)-num(r.ht_home))+(num(r.ft_away)-num(r.ht_away))>=1)).length/Math.max(1,relevant.length);
+  add('FIRST HALF GOAL (OVER 0.5)',first,halfN,'Half-time goals','Observed first-half goal frequency in available team matches.');
+  add('SECOND HALF GOAL (OVER 0.5)',second,halfN,'Second-half goals','Observed second-half goal frequency in available team matches.');
+ }
+ const corners=statsFor(valid,f.home,'home'),awayCorners=statsFor(valid,f.away,'away');
+ const cornerN=Math.min(corners.counts.cf||0,awayCorners.counts.cf||0);
+ if(cornerN>=5&&corners.cf!==null&&awayCorners.cf!==null){
+  const expectedCorners=corners.cf+awayCorners.cf;
+  const cp=line=>{let p=1,sum=0;for(let k=0;k<=Math.floor(line);k++){if(k===0)p=Math.exp(-expectedCorners);else p*=expectedCorners/k;sum+=p}return 1-sum};
+  [7.5,8.5,9.5,10.5].forEach(line=>{add('OVER '+line+' CORNERS',cp(line),cornerN,'Corners','Estimated from recent home and away corner averages.');add('UNDER '+line+' CORNERS',1-cp(line),cornerN,'Corners','Estimated from recent home and away corner averages.')});
+ }
+ const cardKeys=[['home_yellow_cards','away_yellow_cards'],['home_cards','away_cards'],['home_yellow','away_yellow'],['home_booking_points','away_booking_points']];
+ const findCard=(r,side)=>{for(const pair of cardKeys){let v=num(r[pair[side==='home'?0:1]]);if(v!==null)return v}return null};
+ const hc=valid.filter(r=>norm(r.home)===norm(f.home)).slice(0,10).map(r=>findCard(r,'home')).filter(v=>v!==null);
+ const ac=valid.filter(r=>norm(r.away)===norm(f.away)).slice(0,10).map(r=>findCard(r,'away')).filter(v=>v!==null);
+ if(hc.length>=5&&ac.length>=5){
+  const cardAvg=hc.reduce((a,b)=>a+b,0)/hc.length+ac.reduce((a,b)=>a+b,0)/ac.length,cn=Math.min(hc.length,ac.length);
+  const cp=line=>{let p=Math.exp(-cardAvg),sum=p;for(let k=1;k<=Math.floor(line);k++){p*=cardAvg/k;sum+=p}return 1-sum};
+  add('OVER 2.5 CARDS',cp(2.5),cn,'Cards','Estimated from recorded team card averages.');
+  add('UNDER 4.5 CARDS',1-cp(4.5),cn,'Cards','Estimated from recorded team card averages.');
+ }
+ const h2h=h2hRows.filter(r=>((norm(r.home)===norm(f.home)&&norm(r.away)===norm(f.away))||(norm(r.home)===norm(f.away)&&norm(r.away)===norm(f.home)))&&num(r.ft_home)!==null&&num(r.ft_away)!==null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+ const qualified=markets.filter(m=>m.p>=.72&&m.n>=6).sort((a,b)=>b.p-a.p);
+ const medium=markets.filter(m=>m.p>=.62&&m.p<.72&&m.n>=6).sort((a,b)=>b.p-a.p);
+ if(!qualified.length&&!medium.length)return null;
+ const reliability=Math.min(1,support/8)*.35+Math.min(1,overall/9)*.30+Math.min(1,valid.length/100)*.20+(h2h.length>=3?.15:h2h.length===2?.08:0);
+ return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,homeN:home.n,awayN:away.n,homeAllN:homeAll.n,awayAllN:awayAll.n,h2hCount:h2h.length,markets,qualified,medium,reliability,score:(qualified[0]?.p||medium[0]?.p||0)+reliability*.05,homeForm:homeAll,awayForm:awayAll};
 }
 async function loadDailyGoalsPicks(){
- let b=$('refreshDailyGoals');b.disabled=true;b.textContent='SCANNING TODAY…';
- $('dailyGoalsSummary').textContent="Scanning today's fixtures across available competitions and comparing venue form, recent scoring, league averages and available head-to-head records…";$('dailyGoalsPicks').innerHTML='';
+ const b=$('refreshDailyGoals');b.disabled=true;b.textContent='SCANNING TODAY…';
+ $('dailyGoalsSummary').textContent="Scanning today's fixtures and testing match result, double chance, goals, both-teams-to-score, half-time, corners and cards markets where reliable historical data exists…";$('dailyGoalsPicks').innerHTML='';
  try{
-  let leagues=await loadLeagueDirectory(),today=localDate(),season=seasonCode(new Date(today+'T12:00:00+01:00'));
-  let packs=await batches(leagues,8,async league=>{
+  const leagues=await loadLeagueDirectory(),today=localDate(),season=seasonCode(new Date(today+'T12:00:00+01:00'));
+  const packs=await batches(leagues,8,async league=>{
    try{
-    let [fx,rs]=await Promise.all([fetchCSV(DATA_BASE+league.folder+'/fixtures_'+season+'.csv'),fetchCSV(DATA_BASE+league.folder+'/results_'+season+'.csv')]);
-    let fixtures=fx.filter(r=>r.date===today&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name}));
+    const [fx,rs]=await Promise.all([fetchCSV(DATA_BASE+league.folder+'/fixtures_'+season+'.csv'),fetchCSV(DATA_BASE+league.folder+'/results_'+season+'.csv')]);
+    const fixtures=fx.filter(r=>r.date===today&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name}));
     if(!fixtures.length)return null;
-    let sy=2000+Number(season.slice(0,2)),codes=[1,2].map(n=>String(sy-n).slice(-2)+String(sy+1-n).slice(-2));
-    let old=await Promise.all(codes.map(c=>fetchCSV(DATA_BASE+league.folder+'/results_'+c+'.csv').catch(()=>[])));
+    const sy=2000+Number(season.slice(0,2)),codes=[1,2].map(n=>String(sy-n).slice(-2)+String(sy+1-n).slice(-2));
+    const old=await Promise.all(codes.map(c=>fetchCSV(DATA_BASE+league.folder+'/results_'+c+'.csv').catch(()=>[])));
     return {fixtures,results:rs,h2h:[...rs,...old.flat()]};
    }catch(e){return null}
   });
-  let allFixtures=packs.filter(Boolean).flatMap(p=>p.fixtures),candidates=[];
-  for(let pack of packs.filter(Boolean))for(let f of pack.fixtures){let c=dailyGoalsCandidate(f,pack.results,pack.h2h);if(c)candidates.push(c)}
-  let picks=candidates.sort((a,b)=>b.score-a.score).slice(0,10);
+  const allFixtures=packs.filter(Boolean).flatMap(p=>p.fixtures),candidates=[];
+  for(const pack of packs.filter(Boolean))for(const f of pack.fixtures){const c=dailyGoalsCandidate(f,pack.results,pack.h2h);if(c)candidates.push(c)}
+  const picks=candidates.sort((a,b)=>b.score-a.score).slice(0,10);
   if(picks.length){
-   let lowCount=picks.filter(p=>p.low15||p.low25).length;
-   $('dailyGoalsSummary').innerHTML='<b>'+picks.length+' MATCH ANALYSES FOUND</b> for '+today+'. '+lowCount+' match(es) meet the stronger LOWER RISK checks. Other options are clearly marked medium risk; no match is labelled lower risk without supporting evidence.<br><small>Analysis compares home/away venue samples, recent scoring, competition averages, expected goals and head-to-head data when available.</small>';
+   const safeCount=picks.filter(p=>p.qualified.length).length;
+   $('dailyGoalsSummary').innerHTML='<b>'+picks.length+' MATCHES ANALYSED</b> for '+today+'. '+safeCount+' match(es) have at least one selection meeting the strict lower-risk screening threshold. Each market is scored separately; unsupported markets are excluded. <br><small>Model inputs: recent home/away form, overall form, expected goals, scoreline probabilities, available head-to-head records and recorded half-time/corner/card data. A probability is an estimate, not a guarantee.</small>';
    $('dailyGoalsPicks').innerHTML=picks.map((p,i)=>{
-    let htxt=p.h2hCount?'H2H: '+p.h2hCount+' meeting(s) · 2+ goals '+Math.round(p.h15*100)+'% · 3+ goals '+Math.round(p.h25*100)+'%':'H2H data unavailable; model relies on team and league form.';
-    let markets=(p.low15||p.medium15?'<div class="market"><b>2+ TOTAL GOALS</b><div class="pick">'+Math.round(p.p15*100)+'% model estimate</div><span class="tag '+(p.low15?'low':'medium')+'">'+(p.low15?'LOWER RISK':'MEDIUM RISK')+'</span></div>':'')+(p.low25||p.medium25?'<div class="market"><b>3+ TOTAL GOALS</b><div class="pick">'+Math.round(p.p25*100)+'% model estimate</div><span class="tag '+(p.low25?'low':'medium')+'">'+(p.low25?'LOWER RISK':'MEDIUM RISK')+'</span></div>':'');
-    let risk=(p.low15||p.low25)?'LOWER RISK':'MEDIUM RISK';
-    return '<div class="weekly-pick"><div class="row"><span class="pill">MATCH '+(i+1)+'</span><span class="tag '+(risk==='LOWER RISK'?'low':'medium')+'">'+risk+'</span></div><b>'+esc(p.home)+' vs '+esc(p.away)+'</b><div class="muted">'+esc(p.league)+' · '+esc(dateLabel(p.date,p.time))+'</div><div class="live-score" data-live-score="'+i+'" data-pick15="'+((p.low15||p.medium15)?'1':'0')+'" data-pick25="'+((p.low25||p.medium25)?'1':'0')+'"><span class="live-score-status">CHECKING LIVE SCORE…</span></div><div class="market-grid" style="margin-top:10px">'+markets+'</div><div class="statline"><span>Expected goals</span><b>'+p.eh.toFixed(2)+' – '+p.ea.toFixed(2)+' ('+p.total.toFixed(2)+' total)</b></div><div class="statline"><span>Recent over 1.5 rate</span><b>'+Math.round(p.recent15*100)+'%</b></div><div class="statline"><span>Recent over 2.5 rate</span><b>'+Math.round(p.recent25*100)+'%</b></div><small>'+esc(htxt)+'<br>Venue samples: home '+p.homeN+', away '+p.awayN+' · Overall form samples: '+p.homeAllN+' / '+p.awayAllN+'.</small></div>';
+    const renderMarket=m=>'<div class="market"><div class="row"><b>'+esc(m.name)+'</b><span class="tag '+(m.p>=.72?'low':'medium')+'">'+(m.p>=.72?'LOWER MODEL RISK':'WATCHLIST')+'</span></div><div class="pick">'+Math.round(m.p*100)+'% estimated probability</div><div class="meter"><span style="width:'+Math.round(m.p*100)+'%"></span></div><small>'+esc(m.category)+' · '+m.n+' relevant matches · '+esc(m.why)+'</small></div>';
+    const qualified=p.qualified.slice(0,6),watch=p.qualified.length?[]:p.medium.slice(0,3);
+    const shown=qualified.length?qualified:watch;
+    const top=shown[0],level=qualified.length?'LOWER MODEL RISK':'WATCHLIST — NO STRONG PICK';
+    const h2h=p.h2hCount?'H2H sample: '+p.h2hCount+' completed meetings.':'No reliable H2H sample; H2H was not used.';
+    return '<div class="weekly-pick"><div class="row"><span class="pill">MATCH '+(i+1)+'</span><span class="tag '+(qualified.length?'low':'medium')+'">'+level+'</span></div><b>'+esc(p.home)+' vs '+esc(p.away)+'</b><div class="muted">'+esc(p.league)+' · '+esc(dateLabel(p.date,p.time))+'</div><div class="live-score" data-live-score="'+i+'" data-pick15="0" data-pick25="0"><span class="live-score-status">CHECKING MATCH STATUS…</span></div><h4>BEST SUPPORTED MARKETS</h4><div class="market-grid">'+(shown.length?shown.map(renderMarket).join(''):'<div class="notice warning">NO SAFE PICK — available data did not meet the screening threshold.</div>')+'</div><details class="market"><summary>View full market analysis ('+p.markets.length+' markets with sufficient data)</summary><div class="market-grid">'+p.markets.sort((a,b)=>b.p-a.p).map(renderMarket).join('')+'</div></details><div class="statline"><span>Expected goals</span><b>'+p.eh.toFixed(2)+' – '+p.ea.toFixed(2)+' ('+p.total.toFixed(2)+' total)</b></div><div class="statline"><span>Recent home venue sample</span><b>'+p.homeN+' matches</b></div><div class="statline"><span>Recent away venue sample</span><b>'+p.awayN+' matches</b></div><div class="statline"><span>Overall form samples</span><b>'+p.homeAllN+' / '+p.awayAllN+'</b></div><small>'+h2h+' Only markets with enough underlying data are calculated; corners/cards/half markets are omitted when their data is missing.</small></div>';
    }).join('');
    refreshDailyLiveScores(picks);
   }else if(allFixtures.length){
-   let fallback=allFixtures.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).slice(0,10);
-   $('dailyGoalsSummary').textContent='Found '+allFixtures.length+' fixture(s) today, but the available results do not support a reliable lower-risk selection.';
-   $('dailyGoalsPicks').innerHTML=fallback.map((f,i)=>'<div class="weekly-pick"><span class="pill">FIXTURE '+(i+1)+'</span><b>'+esc(f.home)+' vs '+esc(f.away)+'</b><div class="muted">'+esc(f.league)+' · '+esc(dateLabel(f.date,f.time))+'</div><span class="tag medium">INSUFFICIENT EVIDENCE — NO BET RECOMMENDATION</span></div>').join('');
+   const fallback=allFixtures.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).slice(0,10);
+   $('dailyGoalsSummary').textContent='Found '+allFixtures.length+' fixture(s) today, but none passed the minimum data and probability checks. No predictions will be forced.';
+   $('dailyGoalsPicks').innerHTML=fallback.map((f,i)=>'<div class="weekly-pick"><span class="pill">FIXTURE '+(i+1)+'</span><b>'+esc(f.home)+' vs '+esc(f.away)+'</b><div class="muted">'+esc(f.league)+' · '+esc(dateLabel(f.date,f.time))+'</div><span class="tag medium">NO SAFE PICK — INSUFFICIENT EVIDENCE</span></div>').join('');
   }else{
    $('dailyGoalsSummary').textContent='No fixtures were returned for today by the available free schedules.';
-   $('dailyGoalsPicks').innerHTML='<div class="empty">No matches are currently listed for today. The site checked the available schedules; it will not invent fixtures or predictions. Refresh later as schedules can be updated.</div>';
+   $('dailyGoalsPicks').innerHTML='<div class="empty">No matches are currently listed for today. The site will not invent fixtures or predictions. Refresh later.</div>';
   }
- }catch(e){$('dailyGoalsSummary').textContent='Daily scan could not be completed: '+e.message;$('dailyGoalsPicks').innerHTML='<div class="empty">The free fixture or results feed is unavailable. Please retry.</div>'}
+ }catch(e){$('dailyGoalsSummary').textContent='Daily scan could not be completed: '+e.message;$('dailyGoalsPicks').innerHTML='<div class="empty">The fixture or results feed is unavailable. Please retry.</div>'}
  finally{b.disabled=false;b.textContent="REFRESH TODAY'S TOP 10 PICKS"}
 }
-
 let dailyLiveMatches=[],dailyLiveLastFetch=0,dailyLiveBusy=false,dailyLiveTimer=null;
 function liveTeamMatches(a,b){
  const clean=v=>norm(String(v||'').replace(/\\b(fc|afc|cf|sc)\\b/gi,' '));
