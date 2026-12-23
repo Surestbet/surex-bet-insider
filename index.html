@@ -329,11 +329,56 @@ function manualSameTeam(a,b){
 async function manualFindResults(day,force=false){
  if(!force&&Object.prototype.hasOwnProperty.call(manualResultsCache,day)&&manualResultsCache[day].length)return manualResultsCache[day];
  const code=seasonCode(new Date(day+'T12:00:00+01:00'));
+ const espnRows=await (async()=>{
+  try{
+   const leagues=ESPN_SOCCER_LEAGUES;
+   const groups=await batches(leagues,6,async league=>{
+    try{
+     const key='manual-results|'+league+'|'+day;
+     let events=espnScoreboardCache.get(key);
+     if(!events){
+      const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=100';
+      const response=await fetch(url,{cache:'no-store'});
+      if(!response.ok)throw Error('ESPN '+league+' HTTP '+response.status);
+      const payload=await response.json();
+      events=Array.isArray(payload.events)?payload.events:[];
+      espnScoreboardCache.set(key,events);
+     }
+     return events.map(event=>{
+      const comp=event.competitions?.[0],sides=comp?.competitors||[];
+      const home=sides.find(t=>t.homeAway==='home')||sides[0],away=sides.find(t=>t.homeAway==='away')||sides[1];
+      const status=event.status?.type||comp?.status?.type||{};
+      if(!(status.completed===true||status.state==='post'))return null;
+      const hg=num(home?.score),ag=num(away?.score);
+      const hn=home?.team?.displayName||home?.team?.name,an=away?.team?.displayName||away?.team?.name;
+      if(!hn||!an||hg===null||ag===null)return null;
+      return {home:hn,away:an,ft_home:hg,ft_away:ag,league:event.season?.slug||event.competitions?.[0]?.name||league,date:day,source:'ESPN'};
+     }).filter(Boolean);
+    }catch(e){console.warn('ESPN results unavailable for '+league,e);return []}
+   });
+   return groups.flat();
+  }catch(e){console.warn('ESPN results lookup failed',e);return []}
+ })();
  const [datasetRows,sportScoreRows]=await Promise.all([
   (async()=>{try{const leagues=await loadLeagueDirectory();const groups=await batches(leagues,8,async league=>{try{const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder,source:'Open Matchday'}))}catch(e){return []}});return groups.flat()}catch(e){console.warn('Open Matchday results unavailable',e);return []}})(),
-  (async()=>{try{const url=LIVE_CENTRE_API+'v1/fixtures/?sport=football&date='+encodeURIComponent(day)+'&status=finished&limit=300';const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('SportScore HTTP '+response.status);const payload=await response.json();return liveCentreItems(payload).map(liveCentreShape).filter(m=>m.home&&m.away&&num(m.hs)!==null&&num(m.as)!==null&&(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(String(m.status||'').toUpperCase()))).map(m=>({home:m.home,away:m.away,ft_home:num(m.hs),ft_away:num(m.as),league:m.league||'SportScore',date:day,source:'SportScore'}))}catch(e){console.warn('SportScore finished results unavailable',e);return []}})()
+  (async()=>{try{
+   const response=await fetch(LIVE_CENTRE_API+'widget/matches/?sport=football&limit=50',{cache:'no-store'});
+   if(!response.ok)throw Error('SportScore HTTP '+response.status);
+   const payload=await response.json();
+   return liveCentreItems(payload).map(liveCentreShape).filter(m=>{
+    if(!m.home||!m.away||num(m.hs)===null||num(m.as)===null)return false;
+    const status=String(m.status||'').toUpperCase();
+    if(!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return false;
+    const raw=m.kickoff||m.startTime||m.date||'';
+    if(!raw)return false;
+    const d=new Date(raw);
+    if(Number.isNaN(d.getTime()))return false;
+    const localDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    return localDay===day;
+   }).map(m=>({home:m.home,away:m.away,ft_home:num(m.hs),ft_away:num(m.as),league:m.league||'SportScore',date:day,source:'SportScore'}));
+  }catch(e){console.warn('SportScore recent results unavailable',e);return []}})()
  ]);
- const merged=[...sportScoreRows,...datasetRows];
+ const merged=[...espnRows,...sportScoreRows,...datasetRows];
  if(merged.length)manualResultsCache[day]=merged;
  return merged;
 }
