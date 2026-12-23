@@ -181,7 +181,7 @@ function dailyGoalsCandidate(f,results,h2hRows){
  add('AWAY OR DRAW',A+D,support,'Double chance','Away-win plus draw probability.');
  add('EITHER HOME OR AWAY WIN',H+A,support,'Double chance','Probability of no draw.');
  add('GOAL GOAL (BTTS YES)',BTTS,overall,'Both teams to score','Both teams scoring probability from independent expected-goal distributions.');
- add('NO GOAL (0-0)',zero,overall,'Both teams to score','Estimated probability of a goalless match.');
+ add('NO GOAL (BTTS NO)',1-BTTS,overall,'Both teams to score','At least one team fails to score; this is the complement of BTTS Yes.');
  [0.5,1.5,2.5,3.5,4.5].forEach(line=>{add('OVER '+line+' GOALS',over(line),overall,'Total goals','Poisson total-goals model; expected total '+total.toFixed(2)+'.');add('UNDER '+line+' GOALS',1-over(line),overall,'Total goals','Complement of the same total-goals model.')});
  const htRows=valid.filter(r=>num(r.ht_home)!==null&&num(r.ht_away)!==null);
  const teamRecent=(team,field,venue='all')=>{let t=norm(team),list=htRows.filter(r=>(norm(r.home)===t||norm(r.away)===t)&&(venue==='all'||(venue==='home'?norm(r.home)===t:norm(r.away)===t))).slice(0,10);return list};
@@ -235,7 +235,7 @@ async function loadDailyGoalsPicks(){
     if(!fixtures.length)return null;
     const sy=2000+Number(season.slice(0,2)),codes=[1,2].map(n=>String(sy-n).slice(-2)+String(sy+1-n).slice(-2));
     const old=await Promise.all(codes.map(c=>fetchCSV(DATA_BASE+league.folder+'/results_'+c+'.csv').catch(()=>[])));
-    return {fixtures,results:rs,h2h:[...rs,...old.flat()]};
+    return {fixtures,results:[...rs,...old.flat()],h2h:[...rs,...old.flat()]};
    }catch(e){return null}
   });
   const allFixtures=packs.filter(Boolean).flatMap(p=>p.fixtures),candidates=[];
