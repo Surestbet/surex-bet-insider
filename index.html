@@ -315,7 +315,14 @@ function manualResultOutcome(selection,homeGoals,awayGoals){
 }
 function manualTeamKey(name){
  let x=norm(String(name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\b(football club|fc|afc|cf|sc|club|the)\b/g,' ').replace(/\s+/g,' ').trim();
- const aliases={'manchester united':'man utd','man united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','psg':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club','atletico madrid':'atletico','wolves':'wolverhampton wanderers'};
+ const aliases={
+  'manchester united':'man utd','man united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','psg':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club','atletico madrid':'atletico','wolves':'wolverhampton wanderers',
+  'johor darul tazim':'johor darul ta zim','johor darul tazim fc':'johor darul ta zim','johor darul ta zim fc':'johor darul ta zim','jdt':'johor darul ta zim','selangor fc':'selangor',
+  'niki volou':'niki volos','niki volos fc':'niki volos','aris thessaloniki':'aris','aris fc':'aris',
+  'ae larissa':'ael larissa','ael':'ael larissa','larissa':'ael larissa','ael fc':'ael larissa',
+  'talaea el gaish':'talaea el gaish','talaea el geish':'talaea el gaish','tala el gaish':'talaea el gaish','el gaish':'talaea el gaish','talaea el gaish sc':'talaea el gaish',
+  'smouha sc':'smouha','smouha sporting club':'smouha','pyramids fc':'pyramids','pyramids football club':'pyramids'
+ };
  return aliases[x]||x;
 }
 function manualSameTeam(a,b){
