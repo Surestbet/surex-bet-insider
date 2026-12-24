@@ -828,8 +828,9 @@ function setAdminSubpage(name){
  const allowed=['overview','picks','codes','insights','members'];if(!allowed.includes(name))name='overview';
  document.querySelectorAll('[data-admin-page]').forEach(el=>el.classList.toggle('active',el.dataset.adminPage===name));
  document.querySelectorAll('#adminSubnav [data-admin-tab]').forEach(el=>{const active=el.dataset.adminTab===name;el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
+ if(name==='members')loadRegisteredMembers().catch(e=>{const status=$('registeredMembersStatus');if(status)status.textContent='Member directory could not start: '+(e.message||'Please refresh the page.');});
 }
-document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{setAdminSubpage(button.dataset.adminTab);if(button.dataset.adminTab==='members')loadRegisteredMembers()}));
+document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>setAdminSubpage(button.dataset.adminTab)));
 
 async function checkManualAdmin(session){
  manualAdminUser=null;
