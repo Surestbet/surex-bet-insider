@@ -35,7 +35,7 @@ $('logoutBtn').onclick=async()=>{await db.auth.signOut();lastMessageIds='';await
  async function start(){
   try{
    const auth=await db.auth.getSession();const user=auth?.data?.session?.user;
-   if(user){const {data}=await db.from('manual_pick_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(data)return;}
+   if(user){const email=String(user.email||'').toLowerCase();if(email==='christopherosaretinosifo@gmail.com')return;const {data,error}=await db.from('manual_pick_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(error||data)return;}
   }catch(e){}
   try{visitorId=localStorage.getItem('surex_visitor_id');if(!visitorId){visitorId=uuid();localStorage.setItem('surex_visitor_id',visitorId)}}catch(e){visitorId=uuid()}
   try{sessionId=sessionStorage.getItem('surex_session_id');if(!sessionId){sessionId=uuid();sessionStorage.setItem('surex_session_id',sessionId)}}catch(e){sessionId=uuid()}
