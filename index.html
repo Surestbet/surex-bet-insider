@@ -158,6 +158,13 @@ header{position:relative;z-index:1000;overflow:visible}.header-actions{position:
 .brand-logo-image{display:block;width:min(520px,54vw);height:auto;max-height:112px;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.34))}
 @media(max-width:760px){.brand-logo-image{width:min(66vw,390px);max-height:72px}}
 @media(max-width:390px){.brand-logo-image{width:min(63vw,300px)}}
+
+/* Full-width original SurexBet banner: preserve image proportions and span both sides */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}
+header>.brand{flex:1 1 100%;width:100%;min-width:0;display:block}
+.brand-logo-image{display:block;width:100%;max-width:none;height:auto;max-height:none;object-fit:contain;margin:0 auto}
+header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+@media(max-width:760px){header{flex-wrap:wrap;gap:7px;padding:8px}.brand-logo-image{width:100%;max-height:none}header>.header-actions{width:100%;justify-content:flex-end}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><!-- live-score-tracker-v1 -->
 </head><body><main class="wrap">
 <header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
