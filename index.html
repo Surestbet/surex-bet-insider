@@ -250,7 +250,22 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
   <p class="muted visitor-analytics-note" id="vaUpdated">Statistics update when refreshed. Live visitors are approximate and include activity in the last two minutes.</p>
  </section>
  <div id="adminFeedbackList"></div>
-</div><button class="btn secondary" id="manualLogoutBtn" type="button" hidden>LOG OUT</button><form id="manualPickForm" class="manual-form" hidden><h3 id="manualFormTitle">Add a manual pick</h3><div class="grid"><div class="field"><label for="manualHome">Home team</label><input id="manualHome" required maxlength="100"></div><div class="field"><label for="manualAway">Away team</label><input id="manualAway" required maxlength="100"></div><div class="field"><label for="manualCompetition">Competition</label><input id="manualCompetition" required maxlength="120" value="Football"></div><div class="field"><label for="manualDate">Match date</label><input id="manualDate" type="date" required></div><div class="field"><label for="manualTime">Kick-off time (Nigeria time)</label><input id="manualTime" type="time" required></div><div class="field"><label for="manualSelection">Prediction / market</label><input id="manualSelection" required maxlength="160" placeholder="e.g. Home or Draw (1X)"></div><div class="field"><label for="manualRisk">Risk level</label><select id="manualRisk"><option>Low</option><option>Medium</option><option>High</option></select></div></div><div class="field"><label for="manualAnalysis">Prediction analysis</label><textarea id="manualAnalysis" required maxlength="3000" placeholder="Explain the form, statistics and reasons for this selection."></textarea></div><div class="manual-actions"><button class="btn" id="manualSaveBtn" type="submit">PUBLISH PICK</button><button class="btn secondary" id="manualCancelBtn" type="button" hidden>CANCEL EDIT</button></div></form></div></section>
+</div><section class="card" id="freeBetAdminPanel" hidden>
+ <div class="row"><div><h3>FREE BET CODES CONTROL</h3><p class="muted">Publish, review and remove free booking codes. This control is available only inside your authorised admin account.</p></div><button class="btn secondary" id="refreshAdminFreeBetCodes" type="button">REFRESH CODES</button></div>
+ <form id="adminFreeBetCodeForm" class="manual-form"><h3>PUBLISH A FREE BET CODE</h3>
+  <div class="grid">
+   <div class="field"><label for="adminCodeBookmaker">Bookmaker</label><input id="adminCodeBookmaker" maxlength="60" required placeholder="e.g. SportyBet"></div>
+   <div class="field"><label for="adminCodeBooking">Booking code</label><input id="adminCodeBooking" maxlength="120" required placeholder="Enter the actual code"></div>
+   <div class="field"><label for="adminCodeMatchesCount">Number of matches</label><input id="adminCodeMatchesCount" type="number" min="1" max="100" required placeholder="e.g. 8"></div>
+   <div class="field"><label for="adminCodeOdds">Total odds</label><input id="adminCodeOdds" type="number" min="1" step="0.01" required placeholder="e.g. 24.50"></div>
+   <div class="field"><label for="adminCodeExpiry">Expiry date (optional)</label><input id="adminCodeExpiry" type="date"></div>
+  </div>
+  <div class="field"><label for="adminCodeDetails">Matches / selections (optional)</label><textarea id="adminCodeDetails" maxlength="4000" placeholder="List the matches and selections, one per line"></textarea></div>
+  <button class="btn" id="adminCodePublishBtn" type="submit">PUBLISH FREE CODE</button>
+ </form>
+ <div id="adminFreeBetCodeStatus" class="notice" role="status" aria-live="polite">Sign in to manage free bet codes.</div>
+ <h3>PUBLISHED FREE BET CODES</h3><div id="adminFreeBetCodeList"><div class="empty">Sign in to load codes.</div></div>
+</section><button class="btn secondary" id="manualLogoutBtn" type="button" hidden>LOG OUT</button><form id="manualPickForm" class="manual-form" hidden><h3 id="manualFormTitle">Add a manual pick</h3><div class="grid"><div class="field"><label for="manualHome">Home team</label><input id="manualHome" required maxlength="100"></div><div class="field"><label for="manualAway">Away team</label><input id="manualAway" required maxlength="100"></div><div class="field"><label for="manualCompetition">Competition</label><input id="manualCompetition" required maxlength="120" value="Football"></div><div class="field"><label for="manualDate">Match date</label><input id="manualDate" type="date" required></div><div class="field"><label for="manualTime">Kick-off time (Nigeria time)</label><input id="manualTime" type="time" required></div><div class="field"><label for="manualSelection">Prediction / market</label><input id="manualSelection" required maxlength="160" placeholder="e.g. Home or Draw (1X)"></div><div class="field"><label for="manualRisk">Risk level</label><select id="manualRisk"><option>Low</option><option>Medium</option><option>High</option></select></div></div><div class="field"><label for="manualAnalysis">Prediction analysis</label><textarea id="manualAnalysis" required maxlength="3000" placeholder="Explain the form, statistics and reasons for this selection."></textarea></div><div class="manual-actions"><button class="btn" id="manualSaveBtn" type="submit">PUBLISH PICK</button><button class="btn secondary" id="manualCancelBtn" type="button" hidden>CANCEL EDIT</button></div></form></div></section>
 <section class="card page-section" id="searchMatchesSection"><button class="btn secondary back-home" type="button">← BACK TO HOME</button><h2>Search upcoming matches</h2><div class="field" style="margin:14px 0"><label for="matchSearch">Search loaded matches by team, league or country</label><input id="matchSearch" type="search" placeholder="Search any team, e.g. Arsenal, Chelsea, Real Madrid…" autocomplete="off"><button class="btn" id="searchFuture" type="button">SEARCH ALL UPCOMING MATCHES</button><small id="searchInfo">Enter a team name, then search all future fixtures in the available free schedules.</small></div></section>
 <section class="card page-section" id="selectMatchesSection"><button class="btn secondary back-home" type="button">← BACK TO HOME</button><h2>Select matches</h2><div class="grid"><div class="field"><label>Competition / league</label><select id="league"><option value="ALL|">ALL COMPETITIONS (loading directory…)</option></select></div><div class="field"><label>Match date</label><input id="matchDate" type="date"></div><div class="field"><label>Fixture status</label><select id="status"><option value="all">All matches</option><option value="pre">Upcoming</option><option value="post">Finished</option></select></div><div class="field"><label>Match data</label><select id="provider"><option value="auto">Automatic</option><option value="dataset">Main fixture feed</option><option value="espn">Alternative fixture feed</option></select></div></div><p><button class="btn" id="fixtures">LOAD MATCHES</button></p><div id="feedMsg" class="muted">ALL COMPETITIONS is selected by default. The site checks the full free competition directory for fixtures on your chosen date.</div><div id="fixtureList"></div><p class="source">Data coverage varies by competition. Fixture information may not be live or exhaustive.</p><div style="display:none"><input id="teamA"><input id="teamB"><button id="analyse" type="button">ANALYSE</button></div><div id="result"></div></section>
 
@@ -774,9 +789,10 @@ async function checkManualAdmin(session){
  $('manualLogoutBtn').hidden=!session;
  $('manualAdminStatus').textContent=manualAdminUser?'Signed in as authorised administrator. You can publish, edit and delete picks.':session?'This account is signed in but is not authorised to manage picks.':'Only approved administrator accounts can publish, edit or delete picks.';
  $('adminFeedbackCentre').hidden=!manualAdminUser;
+ $('freeBetAdminPanel').hidden=!manualAdminUser;
  const personalAdminMenu=$('personalAdminMenuGroup');if(personalAdminMenu)personalAdminMenu.hidden=!(manualAdminUser&&String(manualAdminUser.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
  startSurexVisitorTracking(!!manualAdminUser || String(session?.user?.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
- if(manualAdminUser){await loadVisitorFeedback();await loadVisitorAnalytics();}
+ if(manualAdminUser){await loadVisitorFeedback();await loadVisitorAnalytics();await loadAdminFreeBetCodes();}
  await loadManualPicks();
 }
 
@@ -798,8 +814,38 @@ async function loadVisitorFeedback(){
 }
 $('refreshVisitorFeedback').addEventListener('click',loadVisitorFeedback);
 
+async function loadAdminFreeBetCodes(){
+ const host=$('adminFreeBetCodeList'),status=$('adminFreeBetCodeStatus');
+ if(!manualAdminUser){host.innerHTML='<div class="empty">Sign in with your authorised admin account.</div>';return}
+ status.textContent='Loading free bet codes…';
+ const {data,error}=await manualDb.from('free_bet_codes').select('*').order('created_at',{ascending:false});
+ if(error){status.textContent='Could not load free bet codes: '+error.message;host.innerHTML='';return}
+ const rows=data||[];status.textContent=rows.length+' code(s) in the database.';
+ host.innerHTML=rows.length?rows.map(x=>{
+  const expired=x.expires_at&&x.expires_at<new Date().toISOString().slice(0,10);
+  return '<article class="manual-pick"><div class="manual-meta"><span class="pill">'+manualEscape(x.bookmaker)+'</span><span class="tag '+(expired?'high':'low')+'">'+(expired?'EXPIRED':(x.published?'PUBLISHED':'UNPUBLISHED'))+'</span><span class="pill">'+Number(x.total_odds||0).toFixed(2)+' odds</span></div><h3>'+manualEscape(x.booking_code)+'</h3><p class="muted">'+Number(x.match_count||0)+' matches'+(x.expires_at?' · Expires '+manualEscape(x.expires_at):'')+'</p>'+(x.matches?'<p>'+manualEscape(x.matches).replace(/\n/g,'<br>')+'</p>':'')+'<div class="manual-actions"><button class="btn secondary" type="button" data-admin-code-delete="'+manualEscape(x.id)+'">DELETE CODE</button></div></article>';
+ }).join(''):'<div class="empty">No free bet codes have been published yet.</div>';
+}
+$('refreshAdminFreeBetCodes').addEventListener('click',loadAdminFreeBetCodes);
+$('adminFreeBetCodeForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(!manualAdminUser){$('adminFreeBetCodeStatus').textContent='Administrator access is required.';return}
+ const button=$('adminCodePublishBtn');button.disabled=true;
+ const payload={bookmaker:$('adminCodeBookmaker').value.trim(),booking_code:$('adminCodeBooking').value.trim(),match_count:Number($('adminCodeMatchesCount').value),total_odds:Number($('adminCodeOdds').value),matches:$('adminCodeDetails').value.trim(),expires_at:$('adminCodeExpiry').value||null,published:true};
+ const {error}=await manualDb.from('free_bet_codes').insert(payload);button.disabled=false;
+ if(error){$('adminFreeBetCodeStatus').textContent='Publish failed: '+error.message;return}
+ $('adminFreeBetCodeForm').reset();$('adminFreeBetCodeStatus').textContent='Free bet code published successfully.';await loadAdminFreeBetCodes();
+});
+$('adminFreeBetCodeList').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-admin-code-delete]');
+ if(!button||!manualAdminUser||!confirm('Delete this free bet code?'))return;
+ button.disabled=true;const {error}=await manualDb.from('free_bet_codes').delete().eq('id',button.dataset.adminCodeDelete);
+ $('adminFreeBetCodeStatus').textContent=error?'Delete failed: '+error.message:'Free bet code deleted.';
+ if(!error)await loadAdminFreeBetCodes();else button.disabled=false;
+});
+
+
 // Sign-in click is handled by the independent recovery handler below.
-$('manualLogoutBtn').addEventListener('click',async()=>{await manualDb.auth.signOut();manualAdminUser=null;$('manualPickForm').hidden=true;$('manualLogoutBtn').hidden=true;$('manualAdminStatus').textContent='You are signed out.';$('adminFeedbackCentre').hidden=true;$('adminFeedbackList').innerHTML='';$('adminFeedbackSummary').textContent='Sign in to view visitor feedback.';await loadManualPicks()});
+$('manualLogoutBtn').addEventListener('click',async()=>{await manualDb.auth.signOut();manualAdminUser=null;$('manualPickForm').hidden=true;$('manualLogoutBtn').hidden=true;$('manualAdminStatus').textContent='You are signed out.';$('adminFeedbackCentre').hidden=true;$('freeBetAdminPanel').hidden=true;$('adminFeedbackList').innerHTML='';$('adminFeedbackSummary').textContent='Sign in to view visitor feedback.';await loadManualPicks()});
 function resetManualForm(){manualEditId=null;$('manualPickForm').reset();$('manualCompetition').value='Football';$('manualFormTitle').textContent='Add a manual pick';$('manualSaveBtn').textContent='PUBLISH PICK';$('manualCancelBtn').hidden=true}
 $('manualCancelBtn').addEventListener('click',resetManualForm);
 $('manualPickForm').addEventListener('submit',async e=>{
