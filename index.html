@@ -349,6 +349,15 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
   <div class="visitor-analytics-columns"><div><h4>TOP PAGES</h4><div id="vaPages" class="visitor-analytics-list">Loading statistics…</div></div><div><h4>RECENT VISITS</h4><div id="vaRecent" class="visitor-analytics-list">Loading visit history…</div></div></div>
   <p class="muted visitor-analytics-note" id="vaUpdated">Statistics update when refreshed. Live visitors are approximate and include activity in the last two minutes.</p>
  </section>
+ <section class="card" id="surexAdvancedAnalytics" style="margin-top:16px;border-color:rgba(244,197,66,.35)">
+  <div class="row"><div><span class="admin-private-kicker">ADVANCED REPORTING</span><h3 style="margin:5px 0">ADVANCED WEBSITE ANALYTICS</h3><p class="muted">Traffic trends, visitor engagement and the pages attracting attention.</p></div><div class="field" style="min-width:130px"><label for="sxAnalyticsRange">REPORT PERIOD</label><select id="sxAnalyticsRange"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div></div>
+  <div class="visitor-analytics-grid" style="margin-top:12px">
+   <article><span>Visitors in period</span><strong id="sxPeriodVisitors">—</strong></article><article><span>Page views in period</span><strong id="sxPeriodViews">—</strong></article><article><span>Sessions</span><strong id="sxPeriodSessions">—</strong></article><article><span>Views per session</span><strong id="sxViewsPerSession">—</strong></article>
+  </div>
+  <div class="card" style="margin:12px 0;background:#0b1727"><h3>DAILY TRAFFIC TREND</h3><div id="sxTrafficTrend" class="visitor-analytics-list"><span class="muted">Loading trend…</span></div></div>
+  <div class="visitor-analytics-columns"><div><h4>TOP PAGES IN PERIOD</h4><div id="sxTopPages" class="visitor-analytics-list">Loading…</div></div><div><h4>BUSIEST DAY</h4><div id="sxPeakDay" class="notice">Calculating…</div></div></div>
+  <p class="muted" id="sxAdvancedStatus" style="font-size:11px">Advanced reporting requires the one-time Supabase SQL setup included with this update.</p>
+ </section>
  <div id="adminFeedbackList"></div>
 </div></section>
 </div></section>
@@ -663,6 +672,37 @@ function startSurexVisitorTracking(isAdmin=false){
  surexVisibilityHandler=heartbeat;document.addEventListener('visibilitychange',surexVisibilityHandler);
  surexVisitorTimer=setInterval(heartbeat,45000);
 }
+async function loadSurexAdvancedAnalytics(){
+ const range=$('sxAnalyticsRange'),status=$('sxAdvancedStatus');
+ if(!manualAdminUser)return;
+ const days=Number(range?.value||30);
+ status.textContent='Building your '+days+'-day report…';
+ try{
+  const {data,error}=await manualDb.rpc('get_surex_advanced_analytics',{p_days:days});
+  if(error)throw error;
+  const d=data||{},fmt=n=>Number(n||0).toLocaleString('en-NG'),trend=Array.isArray(d.daily_trend)?d.daily_trend:[];
+  $('sxPeriodVisitors').textContent=fmt(d.visitors);
+  $('sxPeriodViews').textContent=fmt(d.page_views);
+  $('sxPeriodSessions').textContent=fmt(d.sessions);
+  $('sxViewsPerSession').textContent=Number(d.views_per_session||0).toFixed(2);
+  const max=Math.max(1,...trend.map(x=>Number(x.page_views||0)));
+  $('sxTrafficTrend').innerHTML=trend.length?trend.map(x=>{
+   const v=Number(x.page_views||0),label=x.day?new Intl.DateTimeFormat('en-NG',{day:'2-digit',month:'short',timeZone:'Africa/Lagos'}).format(new Date(x.day+'T12:00:00+01:00')):'—';
+   return '<div class="visitor-analytics-row" style="display:grid;grid-template-columns:55px minmax(30px,1fr) 35px;gap:8px;align-items:center"><small>'+label+'</small><span style="height:9px;border-radius:8px;background:#243a58;overflow:hidden"><i style="display:block;width:'+Math.max(2,Math.round(v/max*100))+'%;height:100%;background:linear-gradient(90deg,#f4c542,#69d7ff);border-radius:8px"></i></span><b style="text-align:right">'+fmt(v)+'</b></div>';
+  }).join(''):'<div class="muted">No traffic data in this period.</div>';
+  const pages=Array.isArray(d.top_pages)?d.top_pages:[];
+  $('sxTopPages').innerHTML=pages.length?pages.map(x=>'<div class="visitor-analytics-row"><span>'+esc(x.page_path||'/')+'</span><b>'+fmt(x.views)+'</b></div>').join(''):'<div class="muted">No page views recorded.</div>';
+  const peak=d.peak_day;
+  $('sxPeakDay').textContent=peak?.day?new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date(peak.day+'T12:00:00+01:00'))+' · '+fmt(peak.page_views)+' page views':'No busiest day yet.';
+  status.textContent='Report updated '+new Intl.DateTimeFormat('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}).format(new Date())+' WAT. Visitor tracking is anonymous and excludes admin sessions.';
+ }catch(e){
+  status.textContent='Advanced report setup needed: '+(e.message||'Run supabase-advanced-analytics-setup.sql in Supabase SQL Editor, then refresh this report.');
+  $('sxTrafficTrend').innerHTML='<div class="muted">Waiting for the advanced analytics SQL setup.</div>';
+  $('sxTopPages').innerHTML='';$('sxPeakDay').textContent='Not available yet.';
+ }
+}
+$('sxAnalyticsRange')?.addEventListener('change',loadSurexAdvancedAnalytics);
+
 async function loadVisitorAnalytics(){
  const updated=$('vaUpdated'),pages=$('vaPages'),recent=$('vaRecent');
  if(!manualAdminUser){updated.textContent='Sign in as the authorised administrator to view visitor analytics.';return}
@@ -675,6 +715,7 @@ async function loadVisitorAnalytics(){
   const recentRows=Array.isArray(d.recent_visits)?d.recent_visits:[];
   recent.innerHTML=recentRows.length?recentRows.map(x=>{const dt=x.visited_at?new Intl.DateTimeFormat('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}).format(new Date(x.visited_at)):'Time unavailable';return '<div class="visitor-analytics-row"><span>'+(x.is_new_visitor?'NEW VISITOR':'VISIT')+' · '+esc(x.page_path||'/')+'<br><small>'+esc(dt)+' WAT</small></span><span>VIEW</span></div>'}).join(''):'<div class="muted">No visits recorded yet.</div>';
   updated.textContent='Updated '+new Intl.DateTimeFormat('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}).format(new Date())+' WAT. Live visitors are approximate (active in the last 2 minutes).';
+  await loadSurexAdvancedAnalytics();
  }catch(e){updated.textContent='Could not load analytics: '+(e.message||'Run the visitor analytics SQL setup first.');pages.innerHTML='';recent.innerHTML=''}
 }
 $('refreshVisitorAnalytics').addEventListener('click',loadVisitorAnalytics);
