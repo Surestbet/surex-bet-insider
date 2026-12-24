@@ -587,11 +587,21 @@ async function loadManualPicks(forceResults=false){
  status.textContent='Loading '+(manualSelectedDay==='today'?'today':'yesterday')+"'s published picks and checking completed match results…";
  try{
   if(!manualDb)throw new Error('The shared picks service is not available. Please refresh the page.');
-  const {data,error}=await manualDb.from('manual_picks').select('id,home_team,away_team,competition,kickoff_date,kickoff_time,selection,risk_level,analysis,created_at').eq('published',true).eq('kickoff_date',day).order('kickoff_time',{ascending:true});
-  if(error)throw error;
+  const pickFields='id,home_team,away_team,competition,kickoff_date,kickoff_time,selection,risk_level,analysis,created_at';
+  const dayStart=new Date(day+'T00:00:00+01:00').toISOString();
+  const nextDay=new Date(new Date(dayStart).getTime()+86400000).toISOString();
+  const [byMatchDate,byPublishDate]=await Promise.all([
+   manualDb.from('manual_picks').select(pickFields).eq('published',true).eq('kickoff_date',day).order('kickoff_time',{ascending:true}),
+   manualDb.from('manual_picks').select(pickFields).eq('published',true).gte('created_at',dayStart).lt('created_at',nextDay).order('created_at',{ascending:true})
+  ]);
+  if(byMatchDate.error)throw byMatchDate.error;
+  if(byPublishDate.error)throw byPublishDate.error;
+  const uniquePicks=new Map();
+  [...(byMatchDate.data||[]),...(byPublishDate.data||[])].forEach(p=>uniquePicks.set(String(p.id),p));
+  const data=[...uniquePicks.values()].sort((a,b)=>String(a.kickoff_date||'').localeCompare(String(b.kickoff_date||''))||String(a.kickoff_time||'').localeCompare(String(b.kickoff_time||'')));
   let rows=[];
   try{rows=await manualFindResults(day,forceResults)}catch(e){console.warn('Could not retrieve final scores:',e)}
-  status.textContent=data?.length?data.length+' published pick(s) for '+(manualSelectedDay==='today'?'today':'yesterday')+'. '+(forceResults?'Final-score feeds checked again just now.':'Final scores are checked against available completed results.'):'No published picks found for '+(manualSelectedDay==='today'?'today':'yesterday')+'.';
+  status.textContent=data.length?data.length+' published pick(s) for '+(manualSelectedDay==='today'?'today':'yesterday')+'. Showing picks scheduled for this date or published on this date. '+(forceResults?'Final-score feeds checked again just now.':'Final scores are checked against available completed results.'):'No published picks found for '+(manualSelectedDay==='today'?'today':'yesterday')+'.';
   list.innerHTML=data?.length?data.map(p=>{
    let result=manualMatchResult(p,rows),resultHtml='';
    if(result){
