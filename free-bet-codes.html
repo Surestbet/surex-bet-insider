@@ -60,4 +60,27 @@ $('codeForm').addEventListener('submit',async e=>{
 });
 db?.auth.onAuthStateChange(()=>setTimeout(checkAdmin,0));
 loadCodes();checkAdmin();
+
+// SUREX anonymous site-wide visitor tracking (no names, email addresses or IP addresses).
+(function(){
+ let timer=null,visibilityHandler=null,visitorId=null,sessionId=null;
+ const uuid=()=>{try{return crypto.randomUUID()}catch(e){return 'sx-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}};
+ async function start(){
+  try{
+   const auth=await db.auth.getSession();const user=auth?.data?.session?.user;
+   if(user){const {data}=await db.from('manual_pick_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(data)return;}
+  }catch(e){}
+  try{visitorId=localStorage.getItem('surex_visitor_id');if(!visitorId){visitorId=uuid();localStorage.setItem('surex_visitor_id',visitorId)}}catch(e){visitorId=uuid()}
+  try{sessionId=sessionStorage.getItem('surex_session_id');if(!sessionId){sessionId=uuid();sessionStorage.setItem('surex_session_id',sessionId)}}catch(e){sessionId=uuid()}
+  let isNew=false;try{isNew=localStorage.getItem('surex_visitor_seen')!=='1';if(isNew)localStorage.setItem('surex_visitor_seen','1')}catch(e){isNew=!window.__surexSeen;window.__surexSeen=true}
+  const path=location.pathname||'/';
+  const send=async(type,newFlag=false)=>{try{await db.from('visitor_analytics_events').insert({visitor_id:visitorId,session_id:sessionId,event_type:type,page_path:path,is_new_visitor:newFlag})}catch(e){console.warn('Visitor analytics unavailable:',e.message)}};
+  send('page_view',isNew);
+  const beat=()=>{if(!document.hidden)send('heartbeat',false)};
+  visibilityHandler=beat;document.addEventListener('visibilitychange',visibilityHandler);timer=setInterval(beat,45000);
+ }
+ start();
+ window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);if(visibilityHandler)document.removeEventListener('visibilitychange',visibilityHandler)},{once:true});
+})();
+
 </script></body></html>
