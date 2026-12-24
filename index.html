@@ -813,8 +813,10 @@ async function manualFindResults(day,force=false){
    return groups.flat();
   }catch(e){console.warn('SportScore historical results unavailable',e);return []}})(),
   (async()=>{try{
-   const previousDay=new Date(new Date(day+'T12:00:00+01:00').getTime()-86400000).toISOString().slice(0,10);
-   const dates=[previousDay,day];
+   const anchor=new Date(day+'T12:00:00+01:00');
+   const previousDay=new Date(anchor.getTime()-86400000).toISOString().slice(0,10);
+   const nextDay=new Date(anchor.getTime()+86400000).toISOString().slice(0,10);
+   const dates=[previousDay,day,nextDay];
    const groups=await batches(dates,2,async date=>{
     const url=SUPABASE_URL+'/functions/v1/football-data?action=date&date='+encodeURIComponent(date);
     const response=await fetch(url,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY},cache:'no-store'});
