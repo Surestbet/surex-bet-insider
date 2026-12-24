@@ -559,6 +559,8 @@ function dailyGoalsCandidate(f,results,h2hRows){
  const minWatch=m=>(m.name==='HOME OR DRAW'||m.name==='AWAY OR DRAW')?.70:.56;
  const qualified=outcomeMarkets.filter(m=>m.p>=minQualified(m)&&m.n>=8&&reliability>=.55).sort((a,b)=>b.p-a.p);
  const medium=outcomeMarkets.filter(m=>m.p>=minWatch(m)&&m.p<minQualified(m)&&m.n>=8&&reliability>=.45).sort((a,b)=>b.p-a.p);
+ qualified.forEach(m=>m.riskStatus='QUALIFIED');
+ medium.forEach(m=>m.riskStatus='WATCHLIST');
  const primary=qualified[0]||medium[0]||null;
  if(!primary)return null;
  return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,homeN:home.n,awayN:away.n,homeAllN:homeAll.n,awayAllN:awayAll.n,h2hCount:h2h.length,markets,outcomeMarkets,qualified,medium,primary,reliability,score:primary.p+reliability*.05,homeForm:homeAll,awayForm:awayAll};
@@ -585,7 +587,7 @@ async function loadDailyGoalsPicks(){
    const safeCount=picks.filter(p=>p.qualified.length).length;
    $('dailyGoalsSummary').innerHTML='<b>'+picks.length+' MATCHES ANALYSED</b> for '+today+'. '+safeCount+' match(es) have a qualifying 1X2/double-chance selection. Primary picks are chosen from HOME WIN, AWAY WIN, HOME OR DRAW and AWAY OR DRAW; goal markets cannot replace a match-outcome pick. Probabilities are shrunk toward 50% when sample sizes or data reliability are limited. <br><small>Model inputs: recent home/away form, overall form, expected goals, scoreline probabilities, available head-to-head records and recorded half-time/corner/card data. Estimates are not guarantees.</small>';
    $('dailyGoalsPicks').innerHTML='<div class="daily-pick-grid">'+picks.map((p,i)=>{
-    const renderMarket=m=>'<div class="market daily-market"><div class="row"><b>'+esc(m.name)+'</b><span class="tag '+(m.p>=.75?'low':'medium')+'">'+(m.p>=.75?'PASSES STRICT SCREEN':'WATCHLIST')+'</span></div><div class="pick">'+Math.round(m.p*100)+'% risk-adjusted estimate</div><div class="meter"><span style="width:'+Math.round(m.p*100)+'%"></span></div><small>Raw model: '+Math.round((m.rawP??m.p)*100)+'% · confidence adjustment: '+Math.round((m.confidence??0)*100)+'% · '+esc(m.category)+' · '+m.n+' relevant matches · '+esc(m.why)+'</small></div>';
+    const renderMarket=m=>'<div class="market daily-market"><div class="row"><b>'+esc(m.name)+'</b><span class="tag '+(m.riskStatus==='QUALIFIED'?'low':m.riskStatus==='WATCHLIST'?'medium':'')+'">'+(m.riskStatus==='QUALIFIED'?'PASSES OUTCOME SCREEN':m.riskStatus==='WATCHLIST'?'OUTCOME WATCHLIST':'INFORMATION ONLY')+'</span></div><div class="pick">'+Math.round(m.p*100)+'% risk-adjusted estimate</div><div class="meter"><span style="width:'+Math.round(m.p*100)+'%"></span></div><small>Raw model: '+Math.round((m.rawP??m.p)*100)+'% · confidence adjustment: '+Math.round((m.confidence??0)*100)+'% · '+esc(m.category)+' · '+m.n+' relevant matches · '+esc(m.why)+'</small></div>';
     const distinctMarkets=list=>list.filter((m,i,a)=>a.findIndex(x=>x.category===m.category)===i).slice(0,3);const qualified=distinctMarkets(p.qualified),watch=p.qualified.length?[]:distinctMarkets(p.medium),shown=qualified.length?qualified:watch;
     const top=p.primary,level=qualified.length?'LOWER RISK':'WATCHLIST';
     const h2h=p.h2hCount?'H2H sample: '+p.h2hCount+' completed meetings.':'No reliable H2H sample; H2H was not used.';
