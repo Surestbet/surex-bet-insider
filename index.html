@@ -220,32 +220,7 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
 </style>
-<script>
-/* Restore the reader's position after a mobile refresh without changing login state. */
-(function(){
- try{
-  var mobile=window.matchMedia('(max-width: 650px)').matches;
-  if(!mobile)return;
-  var key='surex-mobile-scroll-y';
-  if('scrollRestoration' in history)history.scrollRestoration='manual';
-  window.addEventListener('pagehide',function(){
-   try{sessionStorage.setItem(key,String(window.scrollY||window.pageYOffset||0));}catch(e){}
-  });
-  window.addEventListener('pageshow',function(){
-   if(window.location.hash)return;
-   var saved=0;
-   try{saved=Number(sessionStorage.getItem(key)||0);}catch(e){}
-   if(!Number.isFinite(saved)||saved<1)return;
-   requestAnimationFrame(function(){
-    requestAnimationFrame(function(){
-     window.scrollTo(0,saved);
-     setTimeout(function(){window.scrollTo(0,saved);},180);
-    });
-   });
-  });
- }catch(e){}
-})();
-</script>
+
 </head><body><main class="wrap">
 <header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
 <div class="site-menu-top"><div><span class="site-menu-eyebrow">SUREX NAVIGATION</span><strong>Explore the game</strong></div><span class="menu-live-pill"><i></i> LIVE DESK</span></div>
@@ -1030,7 +1005,7 @@ const siteMenuToggle=document.getElementById("siteMenuToggle");
 const siteMenu=document.getElementById("siteMenu");
 function setSiteMenuOpen(open){if(!siteMenu||!siteMenuToggle)return;siteMenu.hidden=!open;siteMenu.style.display=open?"grid":"none";siteMenuToggle.setAttribute("aria-expanded",open?"true":"false");const icon=siteMenuToggle.querySelector(".menu-toggle-icon");if(icon)icon.textContent=open?"✕":"☰";}
 if(siteMenuToggle&&siteMenu){setSiteMenuOpen(false);siteMenuToggle.onclick=function(event){event.preventDefault();event.stopPropagation();setSiteMenuOpen(siteMenu.hidden);};siteMenu.onclick=function(event){const link=event.target.closest("a");const item=event.target.closest("button[data-open-section]");if(item){event.preventDefault();event.stopPropagation();const section=item.getAttribute("data-open-section");setSiteMenuOpen(false);if(typeof showSiteSection==="function")showSiteSection(section);}else if(link){setSiteMenuOpen(false);}};document.addEventListener("click",function(event){if(!siteMenu.contains(event.target)&&!siteMenuToggle.contains(event.target))setSiteMenuOpen(false);},true);document.addEventListener("keydown",function(event){if(event.key==="Escape")setSiteMenuOpen(false);});}
-function showSiteSection(id,options={}){const valid=id==='home'||!!document.getElementById(id)?.classList.contains('page-section');if(!valid)id='home';if(options.save!==false){try{sessionStorage.setItem('surex_current_section',id)}catch(e){}const nextHash=id==='home'?'':('#'+id);if(location.hash!==nextHash){history.replaceState(null,'',location.pathname+location.search+nextHash);}}document.querySelectorAll('.site-menu [data-open-section]').forEach(item=>item.classList.toggle('active',item.dataset.openSection===id));document.querySelectorAll('.home-only').forEach(el=>el.style.display=id==='home'?'':'none');document.querySelectorAll('.page-section').forEach(el=>el.classList.toggle('active',el.id===id));document.querySelectorAll('.mobile-bottom-nav [data-open-section]').forEach(btn=>{const active=btn.dataset.openSection===id;btn.classList.toggle('active',active);if(active){btn.setAttribute('aria-current','page')}else{btn.removeAttribute('aria-current')}});if(id==='home'){window.scrollTo({top:0,behavior:'auto'});}else{const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:'auto',block:'start'});if(id==='liveScoresSection'){if(typeof loadLiveCentre==='function')loadLiveCentre(true);}}}
+function showSiteSection(id,options={}){const valid=id==='home'||!!document.getElementById(id)?.classList.contains('page-section');if(!valid)id='home';if(options.save!==false){try{sessionStorage.setItem('surex_current_section',id)}catch(e){}const nextHash=id==='home'?'':('#'+id);if(location.hash!==nextHash){history.replaceState(null,'',location.pathname+location.search+nextHash);}}document.querySelectorAll('.site-menu [data-open-section]').forEach(item=>item.classList.toggle('active',item.dataset.openSection===id));document.querySelectorAll('.home-only').forEach(el=>el.style.display=id==='home'?'':'none');document.querySelectorAll('.page-section').forEach(el=>el.classList.toggle('active',el.id===id));document.querySelectorAll('.mobile-bottom-nav [data-open-section]').forEach(btn=>{const active=btn.dataset.openSection===id;btn.classList.toggle('active',active);if(active){btn.setAttribute('aria-current','page')}else{btn.removeAttribute('aria-current')}});if(id==='home'){window.scrollTo({top:0,behavior:'auto'});}else{const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:'auto',block:'start'});}}
 document.addEventListener('click',e=>{const open=e.target.closest('[data-open-section]');if(open){showSiteSection(open.dataset.openSection);return;}if(e.target.closest('.back-home'))showSiteSection('home');});
 let initialSection='home';if(location.hash==='#admin-access')initialSection='adminAccountSection';else if(location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)))?.classList.contains('page-section'))initialSection=decodeURIComponent(location.hash.slice(1));else{try{const saved=sessionStorage.getItem('surex_current_section');if(saved&&document.getElementById(saved)?.classList.contains('page-section'))initialSection=saved;}catch(e){}}
 showSiteSection(initialSection,{save:false});
