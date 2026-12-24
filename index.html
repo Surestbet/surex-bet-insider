@@ -493,11 +493,17 @@ function goalProbability(lambda,line){return Math.max(0,Math.min(1,1-poisson(lam
 function dailyGoalsCandidate(f,results,h2hRows){
  const valid=results.filter(r=>num(r.ft_home)!==null&&num(r.ft_away)!==null).sort((a,b)=>b.date.localeCompare(a.date));
  const home=recentTeamGoals(valid,f.home,'home',10),away=recentTeamGoals(valid,f.away,'away',10),homeAll=recentTeamGoals(valid,f.home,'all',10),awayAll=recentTeamGoals(valid,f.away,'all',10);
- if(home.n<5||away.n<5||homeAll.n<6||awayAll.n<6||valid.length<25)return null;
+ // Do not discard a fixture just because its league feed has few venue-specific rows.
+ // Use home/away venue samples when available; otherwise fall back to each team's overall recent form.
+ if(homeAll.n<6||awayAll.n<6||valid.length<20)return null;
  const leagueH=avg(valid,r=>num(r.ft_home)),leagueA=avg(valid,r=>num(r.ft_away));
  const shrink=(v,n,b)=>v===null?b:(v*n+b*5)/(n+5);
- const eh=Math.max(.05,(shrink(home.gf,home.n,leagueH)+shrink(away.ga,away.n,leagueH))/2);
- const ea=Math.max(.05,(shrink(away.gf,away.n,leagueA)+shrink(home.ga,home.n,leagueA))/2);
+ const homeAttack=home.n>=3?home:homeAll;
+ const awayDefence=away.n>=3?away:awayAll;
+ const awayAttack=away.n>=3?away:awayAll;
+ const homeDefence=home.n>=3?home:homeAll;
+ const eh=Math.max(.05,(shrink(homeAttack.gf,homeAttack.n,leagueH)+shrink(awayDefence.ga,awayDefence.n,leagueH))/2);
+ const ea=Math.max(.05,(shrink(awayAttack.gf,awayAttack.n,leagueA)+shrink(homeDefence.ga,homeDefence.n,leagueA))/2);
  const total=eh+ea,dist=(l)=>{let a=[],p=Math.exp(-l);a.push(p);for(let k=1;k<=12;k++){p*=l/k;a.push(p)}return a};
  const hd=dist(eh),ad=dist(ea);let H=0,D=0,A=0,BTTS=0,zero=0;
  for(let x=0;x<hd.length;x++)for(let y=0;y<ad.length;y++){let q=hd[x]*ad[y];if(x>y)H+=q;else if(x===y)D+=q;else A+=q;if(x>0&&y>0)BTTS+=q;if(x===0&&y===0)zero+=q}
@@ -506,7 +512,7 @@ function dailyGoalsCandidate(f,results,h2hRows){
  const sampleMarket=(name,p,n,category,why)=>({name,p,n,category,why});
  const markets=[];
  const add=(name,p,n,category,why)=>{if(Number.isFinite(p)&&n>=5)markets.push(sampleMarket(name,Math.max(0,Math.min(1,p)),n,category,why))};
- const support=Math.min(home.n,away.n),overall=Math.min(homeAll.n,awayAll.n);
+ const support=Math.min(homeAll.n,awayAll.n),overall=support;
  add('HOME WIN',H,support,'Match result','Poisson score model from venue-adjusted scoring and conceding rates.');
  add('AWAY WIN',A,support,'Match result','Poisson score model from venue-adjusted scoring and conceding rates.');
  add('HOME OR DRAW',H+D,support,'Double chance','Home-win plus draw probability.');
@@ -557,8 +563,8 @@ function dailyGoalsCandidate(f,results,h2hRows){
  const outcomeMarkets=markets.filter(m=>['HOME WIN','AWAY WIN','HOME OR DRAW','AWAY OR DRAW'].includes(m.name));
  const minQualified=m=>(m.name==='HOME OR DRAW'||m.name==='AWAY OR DRAW')?.76:.62;
  const minWatch=m=>(m.name==='HOME OR DRAW'||m.name==='AWAY OR DRAW')?.70:.56;
- const qualified=outcomeMarkets.filter(m=>m.p>=minQualified(m)&&m.n>=8&&reliability>=.55).sort((a,b)=>b.p-a.p);
- const medium=outcomeMarkets.filter(m=>m.p>=minWatch(m)&&m.p<minQualified(m)&&m.n>=8&&reliability>=.45).sort((a,b)=>b.p-a.p);
+ const qualified=outcomeMarkets.filter(m=>m.p>=minQualified(m)&&m.n>=7&&reliability>=.48).sort((a,b)=>b.p-a.p);
+ const medium=outcomeMarkets.filter(m=>m.p>=minWatch(m)&&m.p<minQualified(m)&&m.n>=6&&reliability>=.36).sort((a,b)=>b.p-a.p);
  qualified.forEach(m=>m.riskStatus='QUALIFIED');
  medium.forEach(m=>m.riskStatus='WATCHLIST');
  const primary=qualified[0]||medium[0]||null;
@@ -596,8 +602,8 @@ async function loadDailyGoalsPicks(){
    refreshDailyLiveScores(picks);
   }else if(allFixtures.length){
    const fallback=allFixtures.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).slice(0,10);
-   $('dailyGoalsSummary').textContent='Found '+allFixtures.length+' fixture(s) today, but none passed the minimum data and probability checks. No predictions will be forced.';
-   $('dailyGoalsPicks').innerHTML=fallback.map((f,i)=>'<div class="weekly-pick"><span class="pill">FIXTURE '+(i+1)+'</span><b>'+esc(f.home)+' vs '+esc(f.away)+'</b><div class="muted">'+esc(f.league)+' · '+esc(dateLabel(f.date,f.time))+'</div><span class="tag medium">NO SAFE PICK — INSUFFICIENT EVIDENCE</span></div>').join('');
+   $('dailyGoalsSummary').textContent='Found '+allFixtures.length+' fixture(s). The model now uses overall recent team form when venue-specific history is limited; fixtures still need minimum evidence and outcome-market probability checks before a pick is published.';
+   $('dailyGoalsPicks').innerHTML=fallback.map((f,i)=>'<div class="weekly-pick"><span class="pill">FIXTURE '+(i+1)+'</span><b>'+esc(f.home)+' vs '+esc(f.away)+'</b><div class="muted">'+esc(f.league)+' · '+esc(dateLabel(f.date,f.time))+'</div><span class="tag medium">NO PICK — NOT ENOUGH VERIFIED HISTORY OR MARKET CONFIDENCE</span></div>').join('');
   }else{
    $('dailyGoalsSummary').textContent='No fixtures were returned for today by the available free schedules.';
    $('dailyGoalsPicks').innerHTML='<div class="empty">No matches are currently listed for today. The site will not invent fixtures or predictions. Refresh later.</div>';
