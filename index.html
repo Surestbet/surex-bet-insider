@@ -365,7 +365,7 @@ let dailyGoalsMode='today';
 async function loadDailyGoalsPicks(mode=dailyGoalsMode){
  dailyGoalsMode=mode==='tomorrow'?'tomorrow':'today';
  const b=$('refreshDailyGoals'),baseDay=localDate(),targetDate=new Date(baseDay+'T12:00:00+01:00');if(dailyGoalsMode==='tomorrow')targetDate.setDate(targetDate.getDate()+1);const targetDay=targetDate.toISOString().slice(0,10),dayWord=dailyGoalsMode==='tomorrow'?'tomorrow':'today';b.disabled=true;b.textContent='SCANNING '+dayWord.toUpperCase()+'…';
- $('dailyGoalsSummary').textContent="Scanning '+dayWord+' fixtures and testing match result, double chance, goals, both-teams-to-score, half-time, corners and cards markets where reliable historical data exists…";$('dailyGoalsPicks').innerHTML='';
+ $('dailyGoalsSummary').textContent="Scanning "+dayWord+" fixtures and testing match result, double chance, goals, both-teams-to-score, half-time, corners and cards markets where reliable historical data exists…";$('dailyGoalsPicks').innerHTML='';
  try{
   const leagues=await loadLeagueDirectory(),today=targetDay,season=seasonCode(new Date(today+'T12:00:00+01:00'));
   const packs=await batches(leagues,8,async league=>{
@@ -401,7 +401,7 @@ async function loadDailyGoalsPicks(mode=dailyGoalsMode){
    $('dailyGoalsPicks').innerHTML='<div class="empty">No matches are currently listed for '+dayWord+'. The site will not invent fixtures or predictions. Refresh later.</div>';
   }
  }catch(e){$('dailyGoalsSummary').textContent='Daily scan could not be completed: '+e.message;$('dailyGoalsPicks').innerHTML='<div class="empty">The fixture or results feed is unavailable. Please retry.</div>'}
- finally{b.disabled=false;b.textContent="REFRESH TODAY'S TOP 10 PICKS"}
+ finally{b.disabled=false;b.textContent="REFRESH "+dayWord.toUpperCase()+"'S TOP 10 PICKS"}
 }
 let dailyLiveMatches=[],dailyLiveLastFetch=0,dailyLiveBusy=false,dailyLiveTimer=null;
 function liveTeamMatches(a,b){
