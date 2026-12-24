@@ -208,6 +208,44 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
 
 #surexMemberGate{position:fixed;inset:0;z-index:3000;display:none;place-items:center;padding:18px;background:rgba(3,8,18,.94);backdrop-filter:blur(16px);overflow:auto}#surexMemberGate.open{display:grid}.surex-gate-card{width:min(100%,480px);padding:clamp(20px,5vw,34px);border:1px solid rgba(244,197,66,.42);border-radius:24px;background:linear-gradient(145deg,#142744,#081426);box-shadow:0 24px 80px #0009}.surex-gate-logo{display:block;width:min(100%,310px);height:auto;object-fit:contain;margin:0 auto 20px}.surex-gate-title{text-align:center;font-size:clamp(22px,5vw,30px);font-weight:1000;color:#f4c542;margin:5px 0 8px}.surex-gate-copy{text-align:center;color:#b9c9df;line-height:1.55;margin:0 0 20px}.surex-gate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.surex-gate-tabs button,.surex-gate-submit{border:0;border-radius:11px;padding:13px;font-weight:900;cursor:pointer}.surex-gate-tabs button{background:#263b59;color:#dce7f7}.surex-gate-tabs button.active,.surex-gate-submit{background:#f4c542;color:#101827}.surex-gate-field{display:grid;gap:6px;margin:12px 0}.surex-gate-field label{font-size:12px;color:#b9c9df}.surex-gate-field input{width:100%;padding:13px;border-radius:10px;border:1px solid #405879;background:#081426;color:#fff;font:inherit}.surex-gate-submit{width:100%;margin-top:8px;min-height:48px}.surex-gate-submit:disabled{opacity:.55;cursor:wait}.surex-gate-status{min-height:24px;margin-top:12px;text-align:center;color:#dce7f7;font-size:13px;line-height:1.5}.surex-gate-back{display:block;margin:13px auto 0;background:none;border:0;color:#a9c9e8;text-decoration:underline;cursor:pointer;font:inherit}.surex-gate-help{text-align:center;color:#849bb9;font-size:11px;margin-top:13px}@media(max-width:520px){#surexMemberGate{padding:10px}.surex-gate-card{border-radius:18px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><!-- live-score-tracker-v1 -->
+<style>
+/* Keep mobile layouts steady while live data and cards update. */
+@media(max-width:650px){
+ html{scroll-behavior:auto!important;overflow-anchor:auto}
+ body{background-attachment:scroll!important}
+ .page-section{animation:none!important}
+ .card{transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+</style>
+<script>
+/* Restore the reader's position after a mobile refresh without changing login state. */
+(function(){
+ try{
+  var mobile=window.matchMedia('(max-width: 650px)').matches;
+  if(!mobile)return;
+  var key='surex-mobile-scroll-y';
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  window.addEventListener('pagehide',function(){
+   try{sessionStorage.setItem(key,String(window.scrollY||window.pageYOffset||0));}catch(e){}
+  });
+  window.addEventListener('pageshow',function(){
+   if(window.location.hash)return;
+   var saved=0;
+   try{saved=Number(sessionStorage.getItem(key)||0);}catch(e){}
+   if(!Number.isFinite(saved)||saved<1)return;
+   requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+     window.scrollTo(0,saved);
+     setTimeout(function(){window.scrollTo(0,saved);},180);
+    });
+   });
+  });
+ }catch(e){}
+})();
+</script>
 </head><body><main class="wrap">
 <header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
 <div class="site-menu-top"><div><span class="site-menu-eyebrow">SUREX NAVIGATION</span><strong>Explore the game</strong></div><span class="menu-live-pill"><i></i> LIVE DESK</span></div>
