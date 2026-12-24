@@ -845,7 +845,7 @@ async function checkManualAdmin(session){
  $('freeBetAdminPanel').hidden=!manualAdminUser;
  const personalAdminMenu=$('personalAdminMenuGroup');if(personalAdminMenu)personalAdminMenu.hidden=!(manualAdminUser&&String(manualAdminUser.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
  startSurexVisitorTracking(!!manualAdminUser || String(session?.user?.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
- if(manualAdminUser){await loadVisitorFeedback();await loadVisitorAnalytics();await loadAdminFreeBetCodes();}
+ if(manualAdminUser){await loadVisitorFeedback();await loadVisitorAnalytics();await loadAdminFreeBetCodes();loadRegisteredMembers().catch(e=>{const status=$('registeredMembersStatus');if(status)status.textContent='Member directory could not start: '+(e.message||'Please refresh the page.');});}
  await loadManualPicks();
 }
 
