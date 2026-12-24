@@ -764,7 +764,7 @@ async function checkManualAdmin(session){
  $('manualAdminStatus').textContent=manualAdminUser?'Signed in as authorised administrator. You can publish, edit and delete picks.':session?'This account is signed in but is not authorised to manage picks.':'Only approved administrator accounts can publish, edit or delete picks.';
  $('adminFeedbackCentre').hidden=!manualAdminUser;
  const personalAdminMenu=$('personalAdminMenuGroup');if(personalAdminMenu)personalAdminMenu.hidden=!(manualAdminUser&&String(manualAdminUser.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
- startSurexVisitorTracking(!!manualAdminUser);
+ startSurexVisitorTracking(!!manualAdminUser || String(session?.user?.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
  if(manualAdminUser){await loadVisitorFeedback();await loadVisitorAnalytics();}
  await loadManualPicks();
 }
