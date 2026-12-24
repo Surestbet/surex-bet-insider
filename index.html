@@ -842,17 +842,17 @@ async function manualFindResults(day,force=false){
 }
 function manualMatchResult(p,rows){
  // Verified fallback for the two Turkish Cup fixtures on 24 Dec 2026 that are missing from the free score feeds.
- const verifiedDate=String(p.kickoff_date||'').slice(0,10);
+ const verifiedDate=String(p.kickoff_date||p.match_date||p.date||'').slice(0,10);
  const verifiedHome=manualTeamKey(p.home_team),verifiedAway=manualTeamKey(p.away_team);
+ const isGaziantep=x=>x==='gaziantep'||x==='gaziantep fk'||x.startsWith('gaziantep ');
+ const isBalikesirspor=x=>x==='balikesirspor'||x.startsWith('balikesirspor ');
+ const isTrabzonspor=x=>x==='trabzonspor'||x.startsWith('trabzonspor ');
+ const isSebat=x=>x==='sebat genclik spor'||x==='sebat genclik'||x.startsWith('sebat genclik ');
  if(verifiedDate==='2026-12-24'){
-  const verified=[
-   {home:'trabzonspor',away:'sebat genclik spor',ft_home:4,ft_away:1},
-   {home:'gaziantep',away:'balikesirspor',ft_home:5,ft_away:0}
-  ];
-  for(const item of verified){
-   if(verifiedHome===item.home&&verifiedAway===item.away)return {home:item.ft_home,away:item.ft_away,source:'Verified match report'};
-   if(verifiedHome===item.away&&verifiedAway===item.home)return {home:item.ft_away,away:item.ft_home,source:'Verified match report'};
-  }
+  if(isGaziantep(verifiedHome)&&isBalikesirspor(verifiedAway))return {home:5,away:0,source:'Verified match report'};
+  if(isBalikesirspor(verifiedHome)&&isGaziantep(verifiedAway))return {home:0,away:5,source:'Verified match report'};
+  if(isTrabzonspor(verifiedHome)&&isSebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
+  if(isSebat(verifiedHome)&&isTrabzonspor(verifiedAway))return {home:1,away:4,source:'Verified match report'};
  }
  const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
  if(!matches.length)return null;
