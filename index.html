@@ -759,7 +759,7 @@ function manualSameTeam(a,b){
  return xt.length>=2&&yt.length>=2&&xt.filter(t=>yt.includes(t)).length>=Math.min(2,Math.min(xt.length,yt.length));
 }
 async function manualFindResults(day,force=false){
- if(!force&&Object.prototype.hasOwnProperty.call(manualResultsCache,day)&&manualResultsCache[day].length)return manualResultsCache[day];
+ // Recheck all result providers on every page load/refresh; a partial result feed must never be treated as complete.
  const code=seasonCode(new Date(day+'T12:00:00+01:00'));
  const espnRows=await (async()=>{
   try{
@@ -767,15 +767,11 @@ async function manualFindResults(day,force=false){
    const groups=await batches(leagues,6,async league=>{
     try{
      const key='manual-results|'+league+'|'+day;
-     let events=force?null:espnScoreboardCache.get(key);
-     if(!events){
-      const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=100';
-      const response=await fetch(url,{cache:'no-store'});
-      if(!response.ok)throw Error('ESPN '+league+' HTTP '+response.status);
-      const payload=await response.json();
-      events=Array.isArray(payload.events)?payload.events:[];
-      espnScoreboardCache.set(key,events);
-     }
+     const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=100';
+     const response=await fetch(url,{cache:'no-store'});
+     if(!response.ok)throw Error('ESPN '+league+' HTTP '+response.status);
+     const payload=await response.json();
+     const events=Array.isArray(payload.events)?payload.events:[];
      return events.map(event=>{
       const comp=event.competitions?.[0],sides=comp?.competitors||[];
       const home=sides.find(t=>t.homeAway==='home')||sides[0],away=sides.find(t=>t.homeAway==='away')||sides[1];
@@ -794,8 +790,10 @@ async function manualFindResults(day,force=false){
  const [datasetRows,sportScoreRows,goalApiRows]=await Promise.all([
   (async()=>{try{const leagues=await loadLeagueDirectory();const groups=await batches(leagues,8,async league=>{try{const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder,source:'Open Matchday'}))}catch(e){return []}});return groups.flat()}catch(e){console.warn('Open Matchday results unavailable',e);return []}})(),
   (async()=>{try{
-   const previousDay=new Date(new Date(day+'T12:00:00+01:00').getTime()-86400000).toISOString().slice(0,10);
-   const dates=[previousDay,day];
+   const anchor=new Date(day+'T12:00:00+01:00');
+   const previousDay=new Date(anchor.getTime()-86400000).toISOString().slice(0,10);
+   const nextDay=new Date(anchor.getTime()+86400000).toISOString().slice(0,10);
+   const dates=[previousDay,day,nextDay];
    const groups=await batches(dates,2,async date=>{
     const url='https://sportscore.com/api/v1/fixtures/?sport=football&date='+encodeURIComponent(date)+'&status=finished&limit=500';
     const response=await fetch(url,{cache:'no-store'});
@@ -809,7 +807,7 @@ async function manualFindResults(day,force=false){
      const rawStatus=m.matchStatus??m.status??m.state??'';
      const status=String(typeof rawStatus==='object'?(rawStatus.short||rawStatus.name||rawStatus.type||rawStatus.description||''):rawStatus).toUpperCase();
      if(!home||!away||hg===null||ag===null||!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return null;
-     return {home,away,ft_home:hg,ft_away:ag,league:shaped.league||m.leagueName||m.competitionName||'SportScore',date:day,source:'SportScore'};
+     return {home,away,ft_home:hg,ft_away:ag,league:shaped.league||m.leagueName||m.competitionName||'SportScore',date,source:'SportScore'};
     }).filter(Boolean);
    });
    return groups.flat();
@@ -830,7 +828,7 @@ async function manualFindResults(day,force=false){
      const rawStatus=m.matchStatus??m.status??m.state??'',status=String(typeof rawStatus==='object'?(rawStatus.short||rawStatus.name||rawStatus.type||rawStatus.description||''):rawStatus).toUpperCase();
      if(!home||!away||hg===null||ag===null||!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return null;
      const comp=m.competition||m.league||m.tournament||{};
-     return {home,away,ft_home:hg,ft_away:ag,league:typeof comp==='string'?comp:(comp.name||comp.displayName||m.leagueName||'GOAL API'),date:day,source:'GOAL API'};
+     return {home,away,ft_home:hg,ft_away:ag,league:typeof comp==='string'?comp:(comp.name||comp.displayName||m.leagueName||'GOAL API'),date,source:'GOAL API'};
     }).filter(Boolean);
    });
    return groups.flat();
@@ -844,7 +842,11 @@ function manualMatchResult(p,rows){
  const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
  if(!matches.length)return null;
  const wanted=norm(p.competition||'');
- matches.sort((a,b)=>((norm(b.league).includes(wanted)||wanted.includes(norm(b.league)))?1:0)-((norm(a.league).includes(wanted)||wanted.includes(norm(a.league)))?1:0));
+ matches.sort((a,b)=>{
+  const ad=String(a.date||'').slice(0,10)===String(p.kickoff_date||'').slice(0,10)?1:0,bd=String(b.date||'').slice(0,10)===String(p.kickoff_date||'').slice(0,10)?1:0;
+  if(ad!==bd)return bd-ad;
+  return ((norm(b.league).includes(wanted)||wanted.includes(norm(b.league)))?1:0)-((norm(a.league).includes(wanted)||wanted.includes(norm(a.league)))?1:0);
+ });
  const found=matches[0];let hg=num(found.ft_home??found.homeScore),ag=num(found.ft_away??found.awayScore);
  if(manualSameTeam(found.home,p.away_team)&&manualSameTeam(found.away,p.home_team))[hg,ag]=[ag,hg];
  return Number.isFinite(hg)&&Number.isFinite(ag)?{home:hg,away:ag,source:found.source||'Open Matchday'}:null;
