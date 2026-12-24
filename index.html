@@ -896,22 +896,47 @@ function renderRegisteredMembers(){
  host.innerHTML=rows.length?rows.map(u=>{const confirmed=!!u.email_confirmed_at;return '<article class="manual-pick"><div class="manual-meta"><span class="pill">'+(confirmed?'EMAIL CONFIRMED':'EMAIL NOT CONFIRMED')+'</span><span class="tag">'+(u.last_sign_in_at?'ACTIVE ACCOUNT':'NO LOGIN RECORDED')+'</span></div><h3>'+manualEscape(u.email||'No email supplied')+'</h3><p class="muted">'+(u.username?'Username: '+manualEscape(u.username):'Username: Not provided')+(u.full_name?' · Name: '+manualEscape(u.full_name):'')+'</p><small>Registered: '+manualEscape(formatMemberDate(u.created_at))+'</small><br><small>Last sign-in: '+manualEscape(formatMemberDate(u.last_sign_in_at))+'</small></article>'}).join(''):'<div class="empty">'+(q?'No members match your search.':'No registered members were returned.')+'</div>';
  $('registeredMembersStatus').textContent='Showing '+rows.length+' of '+registeredMembersCache.length+' registered account(s).';
 }
+let registeredMembersLoadSequence=0;
 async function loadRegisteredMembers(){
- const status=$('registeredMembersStatus'),host=$('registeredMembersList');
+ const status=$('registeredMembersStatus'),host=$('registeredMembersList'),loadId=++registeredMembersLoadSequence;
  if(!manualAdminUser||!manualDb){status.textContent='Only the authorised administrator can view registered members.';return}
- status.textContent='Loading registered members securely…';host.innerHTML='';
+ status.textContent='Connecting securely to the member directory…';host.innerHTML='';
+ const showFailure=message=>{if(loadId!==registeredMembersLoadSequence)return;registeredMembersCache=[];$('registeredMemberTotal').textContent='—';$('registeredMemberConfirmed').textContent='—';$('registeredMemberPending').textContent='—';status.textContent='Member directory error: '+message;host.innerHTML='<div class="empty">The member list could not load. Use Refresh Members to retry; your admin login has not been changed.</div>'};
  try{
-  const {data:{session},error:sessionError}=await manualDb.auth.getSession();if(sessionError)throw sessionError;
-  if(!session?.access_token)throw new Error('Your admin session has expired. Please sign in again.');
-  const response=await fetch(SUPABASE_URL+'/functions/v1/list-surex-members',{method:'GET',headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY}});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||'The secure members service is not ready. Deploy the Supabase function and add its secrets.');
-  registeredMembersCache=Array.isArray(payload.users)?payload.users:[];
-  $('registeredMemberTotal').textContent=Number(payload.total||registeredMembersCache.length).toLocaleString();
+  let sessionResult=await manualDb.auth.getSession();
+  if(sessionResult.error)throw new Error('Could not read the saved admin session: '+sessionResult.error.message);
+  let session=sessionResult.data?.session;
+  if(!session?.access_token){
+   const refreshed=await manualDb.auth.refreshSession();
+   if(refreshed.error||!refreshed.data?.session?.access_token)throw new Error('No active admin access token is available. Please check whether this browser is still signed in.');
+   session=refreshed.data.session;
+  }
+  const request=async(token)=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+   try{
+    const response=await fetch(SUPABASE_URL+'/functions/v1/list-surex-members?source=admin-mobile',{method:'GET',cache:'no-store',signal:controller.signal,headers:{'Authorization':'Bearer '+token,'apikey':SUPABASE_PUBLISHABLE_KEY,'Accept':'application/json','Cache-Control':'no-cache'}});
+    const raw=await response.text();let payload={};
+    try{payload=raw?JSON.parse(raw):{}}catch(e){payload={error:'The member service returned an unreadable response.'}}
+    return {response,payload};
+   }finally{clearTimeout(timer)}
+  };
+  let result;
+  try{result=await request(session.access_token)}catch(e){if(e.name==='AbortError')throw new Error('The member service timed out after 20 seconds. Check the phone connection and try Refresh Members.');throw e}
+  if(result.response.status===401){
+   const refreshed=await manualDb.auth.refreshSession();
+   if(refreshed.error||!refreshed.data?.session?.access_token)throw new Error('Supabase rejected the saved session and could not refresh it. Your account has not been signed out.');
+   try{result=await request(refreshed.data.session.access_token)}catch(e){if(e.name==='AbortError')throw new Error('The member service timed out after refreshing the session.');throw e}
+  }
+  if(!result.response.ok)throw new Error('Service returned HTTP '+result.response.status+': '+(result.payload.error||result.payload.message||'Unknown server response'));
+  if(!Array.isArray(result.payload.users))throw new Error('The service responded, but did not return the member list. Check the deployed Edge Function version.');
+  if(loadId!==registeredMembersLoadSequence)return;
+  registeredMembersCache=result.payload.users;
+  const total=Number.isFinite(Number(result.payload.total))?Number(result.payload.total):registeredMembersCache.length;
+  $('registeredMemberTotal').textContent=total.toLocaleString();
   $('registeredMemberConfirmed').textContent=registeredMembersCache.filter(u=>!!u.email_confirmed_at).length.toLocaleString();
   $('registeredMemberPending').textContent=registeredMembersCache.filter(u=>!u.email_confirmed_at).length.toLocaleString();
   renderRegisteredMembers();
- }catch(e){registeredMembersCache=[];$('registeredMemberTotal').textContent='—';$('registeredMemberConfirmed').textContent='—';$('registeredMemberPending').textContent='—';status.textContent='Could not load registered members: '+(e.message||'Unknown error');host.innerHTML='<div class="empty">The secure member directory is unavailable until the Supabase Edge Function is deployed and configured.</div>'}
+ }catch(e){showFailure(e.message||'Unknown error.')}
 }
 $('refreshRegisteredMembers').addEventListener('click',loadRegisteredMembers);
 $('registeredMemberSearch').addEventListener('input',renderRegisteredMembers);
