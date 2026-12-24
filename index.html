@@ -1265,4 +1265,11 @@ loadFootballNews();loadFootballVideos();
  async function sync(session){activeSession=session;launcher.hidden=true;const signup=document.getElementById('siteMenuSignup'),login=document.getElementById('siteMenuLogin'),profile=document.getElementById('siteMenuProfile'),logout=document.getElementById('siteMenuLogout');let isAdmin=false;if(session){try{const {data}=await db.from('community_profiles').select('role').eq('id',session.user.id).maybeSingle();isAdmin=data?.role==='admin'||String(session.user.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com'}catch(e){isAdmin=String(session.user.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com'}}if(signup)signup.hidden=!!session;if(login)login.hidden=!!session;if(profile)profile.hidden=!session||isAdmin;if(logout)logout.hidden=!session;const accountGroup=document.getElementById('siteMenuAccountGroup');if(accountGroup)accountGroup.hidden=false;if(!session)closeProfile()}
  db.auth.getSession().then(({data})=>sync(data.session));db.auth.onAuthStateChange((_event,session)=>sync(session));
 })();
-</script><script src="./profile-features.js"></script></body></html>
+</script><script src="./profile-features.js"></script><nav class="mobile-bottom-nav" aria-label="Quick navigation">
+<button type="button" data-open-section="home" aria-label="Home"><span class="nav-icon">⌂</span><span>HOME</span></button>
+<button type="button" data-open-section="dailyPicksSection" aria-label="Smart Analysis"><span class="nav-icon">✦</span><span>ANALYSIS</span></button>
+<button type="button" data-open-section="manualPicksSection" aria-label="Daily Smart Picks"><span class="nav-icon">🎯</span><span>DAILY PICKS</span></button>
+<button type="button" data-open-section="liveScoresSection" aria-label="Live Centre"><span class="nav-icon">●</span><span>LIVE</span></button>
+<button type="button" data-open-section="searchMatchesSection" aria-label="Find Matches"><span class="nav-icon">⌕</span><span>SEARCH</span></button>
+</nav>
+</body></html>
