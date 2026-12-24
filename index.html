@@ -738,7 +738,8 @@ function manualResultOutcome(selection,homeGoals,awayGoals){
  return null;
 }
 function manualTeamKey(name){
- let x=norm(String(name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\b(football club|fc|afc|cf|sc|club|the)\b/g,' ').replace(/\s+/g,' ').trim();
+ // Convert Turkish dotless i before ASCII filtering so Balıkesirspor normalizes correctly.
+ let x=norm(String(name||'')).replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\b(football club|fc|afc|cf|sc|club|the)\b/g,' ').replace(/\s+/g,' ').trim();
  const aliases={
   'manchester united':'man utd','man united':'man utd','manchester city':'man city','tottenham':'spurs','tottenham hotspur':'spurs','paris saint germain':'paris sg','psg':'paris sg','internazionale':'inter','inter milan':'inter','athletic bilbao':'athletic club','atletico madrid':'atletico','wolves':'wolverhampton wanderers',
   'johor darul tazim':'johor darul ta zim','johor darul tazim fc':'johor darul ta zim','johor darul ta zim fc':'johor darul ta zim','jdt':'johor darul ta zim','selangor fc':'selangor',
