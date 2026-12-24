@@ -266,10 +266,10 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
   <div id="manualAdminStatus" class="muted" style="margin-top:8px">Only approved administrator accounts can publish, edit or delete picks.</div><button class="btn secondary" id="manualLogoutBtn" type="button" hidden>LOG OUT</button>
  </div>
  <nav class="admin-subnav" id="adminSubnav" aria-label="Admin account pages" hidden>
-  <button type="button" class="admin-subnav-btn active" data-admin-tab="overview">⌂ <span>Overview</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="picks">⚽ <span>Manage Picks</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="codes">🎟 <span>Free Bet Codes</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="insights">📊 <span>Feedback & Analytics</span></button>
+  <button type="button" class="admin-subnav-btn active" data-admin-tab="overview">⌂ <span>Overview</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="picks">⚽ <span>Manage Picks</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="codes">🎟 <span>Free Bet Codes</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="insights">📊 <span>Feedback & Analytics</span></button><button type="button" class="admin-subnav-btn" data-admin-tab="members">👥 <span>Registered Members</span></button>
  </nav>
  <section class="admin-subpage active" data-admin-page="overview"><div class="admin-welcome-panel"><span class="admin-private-kicker">OWNER CONTROL CENTRE</span><h3>WELCOME TO YOUR ADMIN DASHBOARD</h3><p class="muted">Choose a section above to manage published predictions, free bet codes, visitor feedback and website statistics. Each section opens on its own page.</p></div>
-  <div class="admin-quick-grid"><button type="button" data-admin-tab="picks"><strong>⚽ MANAGE PICKS</strong><span>Create, update and remove your published predictions.</span></button><button type="button" data-admin-tab="codes"><strong>🎟 FREE BET CODES</strong><span>Publish and manage booking codes.</span></button><button type="button" data-admin-tab="insights"><strong>📊 FEEDBACK & ANALYTICS</strong><span>Review visitor messages and website activity.</span></button></div>
+  <div class="admin-quick-grid"><button type="button" data-admin-tab="picks"><strong>⚽ MANAGE PICKS</strong><span>Create, update and remove your published predictions.</span></button><button type="button" data-admin-tab="codes"><strong>🎟 FREE BET CODES</strong><span>Publish and manage booking codes.</span></button><button type="button" data-admin-tab="insights"><strong>📊 FEEDBACK & ANALYTICS</strong><span>Review visitor messages and website activity.</span></button><button type="button" data-admin-tab="members"><strong>👥 REGISTERED MEMBERS</strong><span>View registered email addresses and account dates.</span></button></div>
  </section>
  <section class="admin-subpage" data-admin-page="picks"><div class="admin-page-heading"><div><span class="admin-private-kicker">PREDICTION MANAGEMENT</span><h3>MANAGE PUBLISHED PICKS</h3><p class="muted">Create a new prediction or edit and remove existing manual picks.</p></div></div><form id="manualPickForm" class="manual-form" hidden><h3 id="manualFormTitle">Add a manual pick</h3><div class="grid"><div class="field"><label for="manualHome">Home team</label><input id="manualHome" required maxlength="100"></div><div class="field"><label for="manualAway">Away team</label><input id="manualAway" required maxlength="100"></div><div class="field"><label for="manualCompetition">Competition</label><input id="manualCompetition" required maxlength="120" value="Football"></div><div class="field"><label for="manualDate">Match date</label><input id="manualDate" type="date" required></div><div class="field"><label for="manualTime">Kick-off time (Nigeria time)</label><input id="manualTime" type="time" required></div><div class="field"><label for="manualSelection">Prediction / market</label><input id="manualSelection" required maxlength="160" placeholder="e.g. Home or Draw (1X)"></div><div class="field"><label for="manualRisk">Risk level</label><select id="manualRisk"><option>Low</option><option>Medium</option><option>High</option></select></div></div><div class="field"><label for="manualAnalysis">Prediction analysis</label><textarea id="manualAnalysis" required maxlength="3000" placeholder="Explain the form, statistics and reasons for this selection."></textarea></div><div class="manual-actions"><button class="btn" id="manualSaveBtn" type="submit">PUBLISH PICK</button><button class="btn secondary" id="manualCancelBtn" type="button" hidden>CANCEL EDIT</button></div></form></section>
  <section class="admin-subpage" data-admin-page="codes"><div class="admin-page-heading"><div><span class="admin-private-kicker">BOOKING CODE MANAGEMENT</span><h3>FREE BET CODES CONTROL</h3><p class="muted">Publish, review and remove free booking codes.</p></div></div><section class="card" id="freeBetAdminPanel" hidden>
@@ -289,7 +289,14 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
  <h3>PUBLISHED FREE BET CODES</h3><div id="adminFreeBetCodeList"><div class="empty">Sign in to load codes.</div></div>
 </section>
 </section>
- <section class="admin-subpage" data-admin-page="insights"><div class="admin-page-heading"><div><span class="admin-private-kicker">VISITOR INTELLIGENCE</span><h3>FEEDBACK & WEBSITE ANALYTICS</h3><p class="muted">Review visitor submissions, traffic totals and recent activity.</p></div></div><div id="adminFeedbackCentre" class="card" hidden>
+ <section class="admin-subpage" data-admin-page="members">
+ <div class="admin-page-heading"><div><span class="admin-private-kicker">ACCOUNT DIRECTORY</span><h3>REGISTERED MEMBERS</h3><p class="muted">View email addresses and registration details of accounts created on SUREX BET INSIDER.</p></div><button class="btn secondary" id="refreshRegisteredMembers" type="button">REFRESH MEMBERS</button></div>
+ <div class="visitor-analytics-grid"><article><span>Total registered members</span><strong id="registeredMemberTotal">—</strong></article><article><span>Email confirmed</span><strong id="registeredMemberConfirmed">—</strong></article><article><span>Not yet confirmed</span><strong id="registeredMemberPending">—</strong></article></div>
+ <div class="field" style="margin:14px 0"><label for="registeredMemberSearch">Search by email or username</label><input id="registeredMemberSearch" type="search" placeholder="Type an email address or username…" autocomplete="off"></div>
+ <div id="registeredMembersStatus" class="notice" role="status" aria-live="polite">Registered member records will load when you open this page.</div><div id="registeredMembersList"></div>
+ <p class="muted" style="font-size:11px">Only account details needed for member administration are shown. Passwords and login tokens are never displayed.</p>
+</section>
+<section class="admin-subpage" data-admin-page="insights"><div class="admin-page-heading"><div><span class="admin-private-kicker">VISITOR INTELLIGENCE</span><h3>FEEDBACK & WEBSITE ANALYTICS</h3><p class="muted">Review visitor submissions, traffic totals and recent activity.</p></div></div><div id="adminFeedbackCentre" class="card" hidden>
  <div class="row"><div><h3>VISITOR FEEDBACK CENTRE</h3><p class="muted">Private administrator view. Only authorised admins can read visitor submissions.</p></div><button class="btn secondary" id="refreshVisitorFeedback" type="button">REFRESH FEEDBACK</button></div>
  <div id="adminFeedbackSummary" class="notice">Sign in to view visitor feedback.</div>
  <section class="visitor-analytics-panel" id="visitorAnalyticsPanel">
@@ -818,11 +825,11 @@ $('manualTomorrowBtn').addEventListener('click',()=>{manualSelectedDay='tomorrow
 
 
 function setAdminSubpage(name){
- const allowed=['overview','picks','codes','insights'];if(!allowed.includes(name))name='overview';
+ const allowed=['overview','picks','codes','insights','members'];if(!allowed.includes(name))name='overview';
  document.querySelectorAll('[data-admin-page]').forEach(el=>el.classList.toggle('active',el.dataset.adminPage===name));
  document.querySelectorAll('#adminSubnav [data-admin-tab]').forEach(el=>{const active=el.dataset.adminTab===name;el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
 }
-document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>setAdminSubpage(button.dataset.adminTab)));
+document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{setAdminSubpage(button.dataset.adminTab);if(button.dataset.adminTab==='members')loadRegisteredMembers()}));
 
 async function checkManualAdmin(session){
  manualAdminUser=null;
@@ -842,6 +849,33 @@ async function checkManualAdmin(session){
  await loadManualPicks();
 }
 
+let registeredMembersCache=[];
+function formatMemberDate(value){if(!value)return 'Not available';try{return new Intl.DateTimeFormat('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}).format(new Date(value))+' WAT'}catch(e){return 'Not available'}}
+function renderRegisteredMembers(){
+ const host=$('registeredMembersList'),q=String($('registeredMemberSearch').value||'').trim().toLowerCase();
+ const rows=registeredMembersCache.filter(u=>[u.email,u.username,u.full_name].some(v=>String(v||'').toLowerCase().includes(q)));
+ host.innerHTML=rows.length?rows.map(u=>{const confirmed=!!u.email_confirmed_at;return '<article class="manual-pick"><div class="manual-meta"><span class="pill">'+(confirmed?'EMAIL CONFIRMED':'EMAIL NOT CONFIRMED')+'</span><span class="tag">'+(u.last_sign_in_at?'ACTIVE ACCOUNT':'NO LOGIN RECORDED')+'</span></div><h3>'+manualEscape(u.email||'No email supplied')+'</h3><p class="muted">'+(u.username?'Username: '+manualEscape(u.username):'Username: Not provided')+(u.full_name?' · Name: '+manualEscape(u.full_name):'')+'</p><small>Registered: '+manualEscape(formatMemberDate(u.created_at))+'</small><br><small>Last sign-in: '+manualEscape(formatMemberDate(u.last_sign_in_at))+'</small></article>'}).join(''):'<div class="empty">'+(q?'No members match your search.':'No registered members were returned.')+'</div>';
+ $('registeredMembersStatus').textContent='Showing '+rows.length+' of '+registeredMembersCache.length+' registered account(s).';
+}
+async function loadRegisteredMembers(){
+ const status=$('registeredMembersStatus'),host=$('registeredMembersList');
+ if(!manualAdminUser||!manualDb){status.textContent='Only the authorised administrator can view registered members.';return}
+ status.textContent='Loading registered members securely…';host.innerHTML='';
+ try{
+  const {data:{session},error:sessionError}=await manualDb.auth.getSession();if(sessionError)throw sessionError;
+  if(!session?.access_token)throw new Error('Your admin session has expired. Please sign in again.');
+  const response=await fetch(SUPABASE_URL+'/functions/v1/list-surex-members',{method:'GET',headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'The secure members service is not ready. Deploy the Supabase function and add its secrets.');
+  registeredMembersCache=Array.isArray(payload.users)?payload.users:[];
+  $('registeredMemberTotal').textContent=Number(payload.total||registeredMembersCache.length).toLocaleString();
+  $('registeredMemberConfirmed').textContent=registeredMembersCache.filter(u=>!!u.email_confirmed_at).length.toLocaleString();
+  $('registeredMemberPending').textContent=registeredMembersCache.filter(u=>!u.email_confirmed_at).length.toLocaleString();
+  renderRegisteredMembers();
+ }catch(e){registeredMembersCache=[];$('registeredMemberTotal').textContent='—';$('registeredMemberConfirmed').textContent='—';$('registeredMemberPending').textContent='—';status.textContent='Could not load registered members: '+(e.message||'Unknown error');host.innerHTML='<div class="empty">The secure member directory is unavailable until the Supabase Edge Function is deployed and configured.</div>'}
+}
+$('refreshRegisteredMembers').addEventListener('click',loadRegisteredMembers);
+$('registeredMemberSearch').addEventListener('input',renderRegisteredMembers);
 async function loadVisitorFeedback(){
  const summary=$('adminFeedbackSummary'),list=$('adminFeedbackList');
  if(!manualAdminUser){summary.textContent='Sign in with the authorised administrator account to view feedback.';list.innerHTML='';return}
