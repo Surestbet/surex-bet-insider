@@ -5,7 +5,7 @@
 <header class="top"><div class="brand">SUREX<span>BET</span> INSIDER <small>· FREE BET CODES</small></div><a class="btn secondary" href="./index.html">← BACK TO HOME</a></header>
 <section class="hero"><div class="kicker">COMMUNITY BETTING SLIPS</div><h1>FREE BET CODES</h1><p class="muted">Browse free booking codes shared by SUREX BET INSIDER. Check the bookmaker, match count and total odds, then copy the code into the matching betting app.</p><div class="stats"><div class="stat"><b id="totalCodes">—</b><small>Available codes</small></div><div class="stat"><b id="totalMatches">—</b><small>Combined match count</small></div></div><div class="notice">Codes are shared for information only. Bookmaker availability, odds and validity can change. Always verify the selections before placing a bet.</div></section>
 <section class="panel"><div class="code-head"><h2>AVAILABLE CODES</h2><button class="btn secondary" id="refreshCodes">↻ REFRESH</button></div><div class="filters"><input id="searchCodes" type="search" placeholder="Search bookmaker or match..."><select id="bookmakerFilter" class="btn secondary"><option value="">All bookmakers</option></select></div><div id="codesList" class="codes"><div class="empty">Loading free bet codes…</div></div></section>
-<section class="panel"><div class="code-head"><div><div class="kicker">ADMIN CONTROL</div><h2>Manage Free Bet Codes</h2></div><button class="btn secondary" id="adminToggle">ADMIN LOGIN</button></div><div id="adminPanel" class="admin"><p class="muted">Sign in with the SUREX administrator account to publish or remove codes. Visitors can view and copy published codes without logging in.</p><div id="loginBox"><div class="formgrid"><div class="field"><label>Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Admin email"></div><div class="field"><label>Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn" id="loginBtn">SIGN IN</button></div><div id="publishBox" hidden><div class="notice" id="adminStatus">Administrator signed in.</div><form id="codeForm"><div class="formgrid"><div class="field"><label>Bookmaker</label><input id="bookmaker" maxlength="60" required placeholder="e.g. SportyBet"></div><div class="field"><label>Booking code</label><input id="bookingCode" maxlength="120" required placeholder="Enter the actual code"></div><div class="field"><label>Number of matches</label><input id="matchCount" type="number" min="1" max="100" required placeholder="e.g. 8"></div><div class="field"><label>Total odds</label><input id="totalOdds" type="number" min="1" step="0.01" required placeholder="e.g. 24.50"></div><div class="field"><label>Expiry date (optional)</label><input id="expiryDate" type="date"></div></div><div class="field"><label>Matches / selections (optional)</label><textarea id="matchDetails" maxlength="4000" placeholder="List the matches and selections, one per line"></textarea></div><button class="btn" id="publishBtn" type="submit">PUBLISH FREE CODE</button><button class="btn secondary" id="logoutBtn" type="button">LOG OUT</button></form></div></div><p id="adminMessage" class="muted" aria-live="polite"></p></section>
+
 <footer class="muted">SUREX BET INSIDER · Free informational content only · Bet responsibly.</footer></main>
 <script>
 const SUPABASE_URL='https://vqdchidrwbfumprwoljz.supabase.co';
@@ -13,7 +13,7 @@ const SUPABASE_KEY='sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_L6XnBOX1';
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let allCodes=[],isAdmin=false;
+let allCodes=[];
 function say(t){$('adminMessage').textContent=t}
 function renderCodes(){
  const q=$('searchCodes').value.trim().toLowerCase(),b=$('bookmakerFilter').value;
@@ -23,7 +23,7 @@ function renderCodes(){
  const previous=$('bookmakerFilter').value;
  $('bookmakerFilter').innerHTML='<option value="">All bookmakers</option>'+opts.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
  $('bookmakerFilter').value=opts.includes(previous)?previous:'';
- $('codesList').innerHTML=rows.length?rows.map(x=>'<article class="code"><div class="code-head"><span class="book">'+esc(x.bookmaker.toUpperCase())+'</span><span class="odds">'+Number(x.total_odds).toFixed(2)+' <small>ODDS</small></span></div><div class="code-value">'+esc(x.booking_code)+'</div><div class="meta"><span>⚽ '+Number(x.match_count)+' matches</span>'+(x.expires_at?'<span>Expires: '+esc(x.expires_at)+'</span>':'')+'</div>'+(x.matches?'<div class="matches">'+esc(x.matches)+'</div>':'')+'<div class="actions"><button class="btn copy-btn" data-code="'+esc(x.booking_code)+'">COPY CODE</button>'+(isAdmin?'<button class="btn danger delete-btn" data-id="'+esc(x.id)+'">DELETE</button>':'')+'</div></article>').join(''):'<div class="empty">No free bet codes are available right now. Please check again later.</div>';
+ $('codesList').innerHTML=rows.length?rows.map(x=>'<article class="code"><div class="code-head"><span class="book">'+esc(x.bookmaker.toUpperCase())+'</span><span class="odds">'+Number(x.total_odds).toFixed(2)+' <small>ODDS</small></span></div><div class="code-value">'+esc(x.booking_code)+'</div><div class="meta"><span>⚽ '+Number(x.match_count)+' matches</span>'+(x.expires_at?'<span>Expires: '+esc(x.expires_at)+'</span>':'')+'</div>'+(x.matches?'<div class="matches">'+esc(x.matches)+'</div>':'')+'<div class="actions"><button class="btn copy-btn" data-code="'+esc(x.booking_code)+'">COPY CODE</button>'+'</div></article>').join(''):'<div class="empty">No free bet codes are available right now. Please check again later.</div>';
 }
 async function loadCodes(){
  if(!db){$('codesList').innerHTML='<div class="empty">Connection is unavailable. Please refresh later.</div>';return}
@@ -34,32 +34,12 @@ async function loadCodes(){
 }
 $('codesList').addEventListener('click',async e=>{
  const copy=e.target.closest('.copy-btn');if(copy){try{await navigator.clipboard.writeText(copy.dataset.code);copy.textContent='COPIED ✓';setTimeout(()=>copy.textContent='COPY CODE',1600)}catch{say('Copy is blocked by this browser. Select and copy the code manually.')}return}
- const del=e.target.closest('.delete-btn');if(del&&isAdmin&&confirm('Delete this free bet code?')){const {error}=await db.from('free_bet_codes').delete().eq('id',del.dataset.id);say(error?error.message:'Code deleted.');if(!error)loadCodes()}
+
 });
 $('searchCodes').addEventListener('input',renderCodes);$('bookmakerFilter').addEventListener('change',renderCodes);$('refreshCodes').addEventListener('click',loadCodes);
-$('adminToggle').addEventListener('click',()=> $('adminPanel').classList.toggle('show'));
-async function checkAdmin(){
- if(!db)return;
- const {data:{session}}=await db.auth.getSession();
- isAdmin=false;
- if(session){const {data,error}=await db.rpc('is_manual_pick_admin');isAdmin=!error&&data===true}
- $('loginBox').hidden=!!session;$('publishBox').hidden=!isAdmin;
- $('adminStatus').textContent=isAdmin?'Signed in as SUREX administrator.':session?'This account is not authorised to manage codes.':'';
- renderCodes();
-}
-$('loginBtn').addEventListener('click',async()=>{const {error}=await db.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});if(error){say(error.message);return}await checkAdmin();say(isAdmin?'Administrator signed in.':'This account is not authorised to manage codes.')});
-$('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();await checkAdmin();say('Logged out.')});
-$('codeForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!isAdmin){say('Administrator access is required.');return}
- $('publishBtn').disabled=true;
- const payload={bookmaker:$('bookmaker').value.trim(),booking_code:$('bookingCode').value.trim(),match_count:Number($('matchCount').value),total_odds:Number($('totalOdds').value),matches:$('matchDetails').value.trim(),expires_at:$('expiryDate').value||null,published:true};
- const {error}=await db.from('free_bet_codes').insert(payload);
- $('publishBtn').disabled=false;
- if(error){say(error.message);return}
- $('codeForm').reset();say('Free bet code published.');await loadCodes();
-});
-db?.auth.onAuthStateChange(()=>setTimeout(checkAdmin,0));
-loadCodes();checkAdmin();
+loadCodes();
+
+
 
 // SUREX anonymous site-wide visitor tracking (no names, email addresses or IP addresses).
 (function(){
