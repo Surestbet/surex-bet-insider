@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
  .daily-best-pick{padding:12px}.daily-best-pick>b{font-size:24px}
  .live-centre-controls{grid-template-columns:1fr 1fr}.live-centre-controls .btn{grid-column:1/-1;min-height:44px}
  .field input,.field select,.manual-form textarea{font-size:16px;min-height:46px}.btn{min-height:42px}
- .mobile-bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 7px calc(8px + env(safe-area-inset-bottom));background:rgba(5,12,25,.94);border-top:1px solid rgba(116,153,203,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+ .mobile-bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:8px 7px calc(8px + env(safe-area-inset-bottom));background:rgba(5,12,25,.94);border-top:1px solid rgba(116,153,203,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -10px 30px rgba(0,0,0,.3)}
  .mobile-bottom-nav button{border:0;background:transparent;color:#9fb1cb;border-radius:12px;min-width:0;min-height:48px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 9px system-ui;letter-spacing:.1px;cursor:pointer}
  .mobile-bottom-nav button .nav-icon{font-size:18px;line-height:1.1}
  .mobile-bottom-nav button.active{background:linear-gradient(145deg,rgba(244,197,66,.2),rgba(244,197,66,.07));color:#ffda70;box-shadow:inset 0 0 0 1px rgba(244,197,66,.22)}
@@ -171,6 +171,7 @@ header:before{content:"";position:absolute;inset:0 auto 0 -40%;width:35%;backgro
 <button type="button" data-open-section="manualPicksSection"><span class="nav-icon">🎯</span><span>DAILY PICKS</span></button>
 <button type="button" data-open-section="liveScoresSection"><span class="nav-icon">🔴</span><span>LIVE CENTRE</span></button>
 <button type="button" data-open-section="searchMatchesSection"><span class="nav-icon">🔎</span><span>FIND MATCHES</span></button>
+<a href="./community.html" style="text-decoration:none;color:#9fb1cb;border-radius:12px;min-width:0;min-height:48px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 8px system-ui"><span class="nav-icon" style="font-size:18px;line-height:1.1">👥</span><span>COMMUNITY</span></a>
 </nav><footer class="muted">SUREX BET INSIDER · Free informational analysis only · Not financial advice · Bet responsibly.</footer><div id="footballNewsReader" class="news-reader" role="dialog" aria-modal="true" aria-labelledby="newsReaderTitle" hidden><div class="news-reader-panel"><div class="news-reader-close"><button type="button" id="closeFootballNewsReader">✕ CLOSE</button></div><div class="hero-kicker">SUREX BET INSIDER · MATCH NEWS</div><h2 id="newsReaderTitle"></h2><div class="reader-meta" id="newsReaderMeta"></div><div id="newsReaderMedia"></div><div class="reader-copy" id="newsReaderCopy"></div><div id="newsReaderContinueWrap" class="news-reader-continue" hidden><a id="newsReaderContinue" target="_blank" rel="noopener noreferrer">CONTINUE READING FULL REPORT ↗</a><p class="muted">Open the complete report in a new tab.</p></div></div></div></main>
 <script>
 const $=id=>document.getElementById(id);
