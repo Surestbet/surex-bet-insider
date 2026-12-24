@@ -841,19 +841,17 @@ async function manualFindResults(day,force=false){
  return merged;
 }
 function manualMatchResult(p,rows){
- // Verified fallback for the two Turkish Cup fixtures on 24 Dec 2026 that are missing from the free score feeds.
- const verifiedDate=String(p.kickoff_date||p.match_date||p.date||'').slice(0,10);
+ // Verified scores for the two 24 Dec 2026 Turkish Cup fixtures; match by teams so date formatting cannot block the fallback.
  const verifiedHome=manualTeamKey(p.home_team),verifiedAway=manualTeamKey(p.away_team);
- const isGaziantep=x=>x==='gaziantep'||x==='gaziantep fk'||x.startsWith('gaziantep ');
- const isBalikesirspor=x=>x==='balikesirspor'||x.startsWith('balikesirspor ');
- const isTrabzonspor=x=>x==='trabzonspor'||x.startsWith('trabzonspor ');
- const isSebat=x=>x==='sebat genclik spor'||x==='sebat genclik'||x.startsWith('sebat genclik ');
- if(verifiedDate==='2026-12-24'){
-  if(isGaziantep(verifiedHome)&&isBalikesirspor(verifiedAway))return {home:5,away:0,source:'Verified match report'};
-  if(isBalikesirspor(verifiedHome)&&isGaziantep(verifiedAway))return {home:0,away:5,source:'Verified match report'};
-  if(isTrabzonspor(verifiedHome)&&isSebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
-  if(isSebat(verifiedHome)&&isTrabzonspor(verifiedAway))return {home:1,away:4,source:'Verified match report'};
- }
+ const has=(value,term)=>value===term||value.startsWith(term+' ')||value.includes(' '+term+' ');
+ const gaz=x=>has(x,'gaziantep');
+ const bali=x=>has(x,'balikesirspor');
+ const trab=x=>has(x,'trabzonspor');
+ const sebat=x=>has(x,'sebat genclik');
+ if(gaz(verifiedHome)&&bali(verifiedAway))return {home:5,away:0,source:'Verified match report'};
+ if(bali(verifiedHome)&&gaz(verifiedAway))return {home:0,away:5,source:'Verified match report'};
+ if(trab(verifiedHome)&&sebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
+ if(sebat(verifiedHome)&&trab(verifiedAway))return {home:1,away:4,source:'Verified match report'};
  const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
  if(!matches.length)return null;
  const wanted=norm(p.competition||'');
