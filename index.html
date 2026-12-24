@@ -536,7 +536,7 @@ const SUPABASE_URL='https://vqdchidrwbfumprwoljz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_L6XnBOX1';
 const manualDb=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY):null;
 let manualEditId=null,manualAdminUser=null;
-let surexVisitorTimer=null,surexVisitorId=null,surexSessionId=null;
+let surexVisitorTimer=null,surexVisitorId=null,surexSessionId=null,surexVisibilityHandler=null;
 function surexUuid(){try{return crypto.randomUUID()}catch(e){return 'sx-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}}
 function startSurexVisitorTracking(isAdmin=false){
  if(surexVisitorTimer){clearInterval(surexVisitorTimer);surexVisitorTimer=null}
@@ -548,8 +548,9 @@ function startSurexVisitorTracking(isAdmin=false){
  const send=async(type,isNew=false)=>{try{await manualDb.from('visitor_analytics_events').insert({visitor_id:surexVisitorId,session_id:surexSessionId,event_type:type,page_path:path,is_new_visitor:isNew})}catch(e){console.warn('Visitor analytics event could not be recorded:',e.message)}};
  send('page_view',firstVisit);
  const heartbeat=()=>{if(!document.hidden)send('heartbeat',false)};
+ if(surexVisibilityHandler)document.removeEventListener('visibilitychange',surexVisibilityHandler);
+ surexVisibilityHandler=heartbeat;document.addEventListener('visibilitychange',surexVisibilityHandler);
  surexVisitorTimer=setInterval(heartbeat,45000);
- document.addEventListener('visibilitychange',heartbeat);
 }
 async function loadVisitorAnalytics(){
  const updated=$('vaUpdated'),pages=$('vaPages'),recent=$('vaRecent');
