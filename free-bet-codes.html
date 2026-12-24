@@ -26,6 +26,7 @@ function renderCodes(){
  $('codesList').innerHTML=rows.length?rows.map(x=>'<article class="code"><div class="code-head"><span class="book">'+esc(x.bookmaker.toUpperCase())+'</span><span class="odds">'+Number(x.total_odds).toFixed(2)+' <small>ODDS</small></span></div><div class="code-value">'+esc(x.booking_code)+'</div><div class="meta"><span>⚽ '+Number(x.match_count)+' matches</span>'+(x.expires_at?'<span>Expires: '+esc(x.expires_at)+'</span>':'')+'</div>'+(x.matches?'<div class="matches">'+esc(x.matches)+'</div>':'')+'<div class="actions"><button class="btn copy-btn" data-code="'+esc(x.booking_code)+'">COPY CODE</button>'+'</div></article>').join(''):'<div class="empty">No free bet codes are available right now. Please check again later.</div>';
 }
 async function loadCodes(){
+ if(!window.__surexMemberAllowed)return;
  if(!db){$('codesList').innerHTML='<div class="empty">Connection is unavailable. Please refresh later.</div>';return}
  $('codesList').innerHTML='<div class="empty">Loading free bet codes…</div>';
  const {data,error}=await db.from('free_bet_codes').select('*').eq('published',true).order('created_at',{ascending:false});
@@ -37,7 +38,7 @@ $('codesList').addEventListener('click',async e=>{
 
 });
 $('searchCodes').addEventListener('input',renderCodes);$('bookmakerFilter').addEventListener('change',renderCodes);$('refreshCodes').addEventListener('click',loadCodes);
-loadCodes();
+// Free bet codes load only after a member session is confirmed.
 
 
 
