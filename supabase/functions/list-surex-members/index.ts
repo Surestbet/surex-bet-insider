@@ -11,8 +11,21 @@ Deno.serve(async (req: Request) => {
   const header = req.headers.get("Authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) return json({ error: "A valid administrator session is required." }, 401);
-  const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !anon || !service) return json({ error: "Server secrets are not configured." }, 500);
+  const url = Deno.env.get("SUPABASE_URL");
+  const readDefaultKey = (variable: string): string | null => {
+    const raw = Deno.env.get(variable);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && typeof parsed.default === "string") return parsed.default;
+    } catch {
+      // Legacy and singular key variables contain a plain string.
+    }
+    return raw;
+  };
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || readDefaultKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || readDefaultKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!url || !anon || !service) return json({ error: "Supabase URL, publishable key, or server secret key is unavailable. Check the Edge Function environment." }, 500);
   const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await auth.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Your sign-in session is invalid or expired." }, 401);
