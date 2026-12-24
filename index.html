@@ -842,7 +842,7 @@ async function manualFindResults(day,force=false){
  return merged;
 }
 function manualMatchResult(p,rows){
- // Verified scores for the two 24 Dec 2026 Turkish Cup fixtures.
+ // Verified scores for the two 24 Dec 2026 Turkish Cup fixtures (spacing- and accent-tolerant matching).
  // Compact keys handle spelling, punctuation, and spacing variations such as "Balıkesir Spor".
  const compactTeam=value=>manualTeamKey(String(value||'').replace(/[ıİ]/g,'i')).replace(/[^a-z0-9]/g,'');
  const verifiedHome=compactTeam(p.home_team),verifiedAway=compactTeam(p.away_team);
