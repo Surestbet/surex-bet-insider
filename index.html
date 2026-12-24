@@ -546,26 +546,52 @@ async function manualFindResults(day,force=false){
    return groups.flat();
   }catch(e){console.warn('ESPN results lookup failed',e);return []}
  })();
- const [datasetRows,sportScoreRows]=await Promise.all([
+ const [datasetRows,sportScoreRows,goalApiRows]=await Promise.all([
   (async()=>{try{const leagues=await loadLeagueDirectory();const groups=await batches(leagues,8,async league=>{try{const rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>String(r.date||'').slice(0,10)===day&&num(r.ft_home)!==null&&num(r.ft_away)!==null&&r.home&&r.away).map(r=>({...r,league:league.name,folder:league.folder,source:'Open Matchday'}))}catch(e){return []}});return groups.flat()}catch(e){console.warn('Open Matchday results unavailable',e);return []}})(),
   (async()=>{try{
-   const response=await fetch(LIVE_CENTRE_API+'widget/matches/?sport=football&limit=50',{cache:'no-store'});
-   if(!response.ok)throw Error('SportScore HTTP '+response.status);
-   const payload=await response.json();
-   return liveCentreItems(payload).map(liveCentreShape).filter(m=>{
-    if(!m.home||!m.away||num(m.hs)===null||num(m.as)===null)return false;
-    const status=String(m.status||'').toUpperCase();
-    if(!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return false;
-    const raw=m.kickoff||m.startTime||m.date||'';
-    if(!raw)return false;
-    const d=new Date(raw);
-    if(Number.isNaN(d.getTime()))return false;
-    const localDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-    return localDay===day;
-   }).map(m=>({home:m.home,away:m.away,ft_home:num(m.hs),ft_away:num(m.as),league:m.league||'SportScore',date:day,source:'SportScore'}));
-  }catch(e){console.warn('SportScore recent results unavailable',e);return []}})()
+   const previousDay=new Date(new Date(day+'T12:00:00+01:00').getTime()-86400000).toISOString().slice(0,10);
+   const dates=[previousDay,day];
+   const groups=await batches(dates,2,async date=>{
+    const url='https://sportscore.com/api/v1/fixtures/?sport=football&date='+encodeURIComponent(date)+'&status=finished&limit=500';
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok)throw Error('SportScore archive HTTP '+response.status);
+    const payload=await response.json();
+    return liveCentreItems(payload).map(m=>{
+     const shaped=liveCentreShape(m),homeScore=m.homeScore??m.home_score??m.homeTeamScore??m.score?.home??m.scores?.home,awayScore=m.awayScore??m.away_score??m.awayTeamScore??m.score?.away??m.scores?.away;
+     const scoreNumber=v=>num(v&&typeof v==='object'?(v.goals??v.score??v.current??v.displayValue):v);
+     const home=shaped.home||liveCentreName(m.homeTeam||m.home_team||m.teams?.home),away=shaped.away||liveCentreName(m.awayTeam||m.away_team||m.teams?.away);
+     const hg=scoreNumber(homeScore)??scoreNumber(shaped.hs),ag=scoreNumber(awayScore)??scoreNumber(shaped.as);
+     const rawStatus=m.matchStatus??m.status??m.state??'';
+     const status=String(typeof rawStatus==='object'?(rawStatus.short||rawStatus.name||rawStatus.type||rawStatus.description||''):rawStatus).toUpperCase();
+     if(!home||!away||hg===null||ag===null||!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return null;
+     return {home,away,ft_home:hg,ft_away:ag,league:shaped.league||m.leagueName||m.competitionName||'SportScore',date:day,source:'SportScore'};
+    }).filter(Boolean);
+   });
+   return groups.flat();
+  }catch(e){console.warn('SportScore historical results unavailable',e);return []}})(),
+  (async()=>{try{
+   const previousDay=new Date(new Date(day+'T12:00:00+01:00').getTime()-86400000).toISOString().slice(0,10);
+   const dates=[previousDay,day];
+   const groups=await batches(dates,2,async date=>{
+    const url=SUPABASE_URL+'/functions/v1/football-data?action=date&date='+encodeURIComponent(date);
+    const response=await fetch(url,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY},cache:'no-store'});
+    if(!response.ok)throw Error('GOAL API results proxy HTTP '+response.status);
+    const payload=await response.json();
+    if(payload.error)throw Error(payload.error);
+    return liveCentreItems(payload.response||payload.data||payload).map(m=>{
+     const shaped=liveCentreShape(m),scoreNumber=v=>num(v&&typeof v==='object'?(v.goals??v.score??v.current??v.displayValue):v);
+     const home=shaped.home||liveCentreName(m.homeTeam||m.home_team),away=shaped.away||liveCentreName(m.awayTeam||m.away_team);
+     const hg=scoreNumber(m.homeScore??m.homeTeamScore??m.home_score??m.score?.home??shaped.hs),ag=scoreNumber(m.awayScore??m.awayTeamScore??m.away_score??m.score?.away??shaped.as);
+     const rawStatus=m.matchStatus??m.status??m.state??'',status=String(typeof rawStatus==='object'?(rawStatus.short||rawStatus.name||rawStatus.type||rawStatus.description||''):rawStatus).toUpperCase();
+     if(!home||!away||hg===null||ag===null||!(/FINISHED|FULL.?TIME|(^|\s)FT(\s|$)|AFTER EXTRA|AFTER PENALT/.test(status)))return null;
+     const comp=m.competition||m.league||m.tournament||{};
+     return {home,away,ft_home:hg,ft_away:ag,league:typeof comp==='string'?comp:(comp.name||comp.displayName||m.leagueName||'GOAL API'),date:day,source:'GOAL API'};
+    }).filter(Boolean);
+   });
+   return groups.flat();
+  }catch(e){console.warn('GOAL API date results unavailable',e);return []}})()
  ]);
- const merged=[...espnRows,...sportScoreRows,...datasetRows];
+ const merged=[...espnRows,...sportScoreRows,...goalApiRows,...datasetRows];
  if(merged.length)manualResultsCache[day]=merged;
  return merged;
 }
@@ -599,11 +625,12 @@ async function loadManualPicks(forceResults=false){
   const uniquePicks=new Map();
   [...(byMatchDate.data||[]),...(byPublishDate.data||[])].forEach(p=>uniquePicks.set(String(p.id),p));
   const data=[...uniquePicks.values()].sort((a,b)=>String(a.kickoff_date||'').localeCompare(String(b.kickoff_date||''))||String(a.kickoff_time||'').localeCompare(String(b.kickoff_time||'')));
-  let rows=[];
-  try{rows=await manualFindResults(day,forceResults)}catch(e){console.warn('Could not retrieve final scores:',e)}
-  status.textContent=data.length?data.length+' published pick(s) for '+(manualSelectedDay==='today'?'today':'yesterday')+'. Showing picks scheduled for this date or published on this date. '+(forceResults?'Final-score feeds checked again just now.':'Final scores are checked against available completed results.'):'No published picks found for '+(manualSelectedDay==='today'?'today':'yesterday')+'.';
+  const matchDays=[...new Set(data.map(p=>String(p.kickoff_date||'').slice(0,10)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))];
+  const resultRowsByDay={};
+  await Promise.all(matchDays.map(async matchDay=>{try{resultRowsByDay[matchDay]=await manualFindResults(matchDay,forceResults)}catch(e){console.warn('Could not retrieve final scores for '+matchDay,e);resultRowsByDay[matchDay]=[]}}));
+  status.textContent=data.length?data.length+' published pick(s) for '+(manualSelectedDay==='today'?'today':'yesterday')+'. Checking each match using its actual kick-off date across the available result providers. '+(forceResults?'Final-score feeds checked again just now.':''):'No published picks found for '+(manualSelectedDay==='today'?'today':'yesterday')+'.';
   list.innerHTML=data?.length?data.map(p=>{
-   let result=manualMatchResult(p,rows),resultHtml='';
+   let result=manualMatchResult(p,resultRowsByDay[String(p.kickoff_date||'').slice(0,10)]||[]),resultHtml='';
    if(result){
     let outcome=manualResultOutcome(p.selection,result.home,result.away);
     let label=outcome===null?'RESULT AVAILABLE · CHECK MARKET':outcome?'WON':'LOST';
