@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="270" viewBox="0 0 1200 270" role="img" aria-labelledby="title desc">
+<title id="title">SUREX BET INSIDER</title><desc id="desc">Gold and silver football betting brand logo with a crown and football.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4bb"/><stop offset=".28" stop-color="#f7c94d"/><stop offset=".62" stop-color="#b87817"/><stop offset="1" stop-color="#ffe38a"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#cbd5e1"/><stop offset=".7" stop-color="#7c8da5"/><stop offset="1" stop-color="#f8fafc"/></linearGradient>
+ <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#172a49"/><stop offset=".55" stop-color="#070d1b"/><stop offset="1" stop-color="#26344a"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M18 56 Q18 28 48 28 H1152 Q1182 28 1182 58 V214 Q1182 242 1152 242 H48 Q18 242 18 212Z" fill="url(#plate)" stroke="url(#gold)" stroke-width="7"/>
+<path d="M34 69 Q34 45 58 45 H1142 Q1166 45 1166 69 V200 Q1166 225 1142 225 H58 Q34 225 34 200Z" fill="none" stroke="#d49a32" stroke-opacity=".45" stroke-width="2"/>
+<g filter="url(#shadow)" transform="translate(65 42)">
+ <path d="M14 60 L34 73 L65 23 L96 73 L118 60 L108 105 H24Z" fill="url(#gold)" stroke="#fff0b3" stroke-width="4" stroke-linejoin="round"/>
+ <circle cx="34" cy="49" r="7" fill="#fff2bd"/><circle cx="65" cy="19" r="8" fill="#fff2bd"/><circle cx="96" cy="49" r="7" fill="#fff2bd"/>
+ <circle cx="65" cy="143" r="48" fill="url(#silver)" stroke="url(#gold)" stroke-width="7"/>
+ <path d="M65 113l22 16-8 28H51l-8-28z" fill="#14243d" stroke="#14243d" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M21 137l22-8m44 0l22 8M38 177l17-20m37 20l-17-20" stroke="#14243d" stroke-width="7" stroke-linecap="round"/>
+</g>
+<g filter="url(#shadow)">
+ <text x="270" y="132" font-family="Arial Black,Impact,sans-serif" font-size="100" font-weight="1000" font-style="italic" letter-spacing="-3" fill="url(#silver)" stroke="#26384f" stroke-width="2" paint-order="stroke">SUREX</text>
+ <text x="605" y="132" font-family="Arial Black,Impact,sans-serif" font-size="100" font-weight="1000" font-style="italic" letter-spacing="-3" fill="url(#gold)" stroke="#6f4810" stroke-width="2" paint-order="stroke">BET</text>
+ <path d="M272 148 H900" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+ <path d="M276 163 H891" stroke="#f4c542" stroke-opacity=".35" stroke-width="2"/>
+ <text x="278" y="211" font-family="Arial Black,Impact,sans-serif" font-size="49" font-weight="900" font-style="italic" letter-spacing="12" fill="#fff">INSIDER</text>
+ <text x="760" y="205" font-family="Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="2" fill="#f6d578">PREDICT • GET CODE • WIN BIG</text>
+</g>
+<path d="M1038 55l72 0 36 36-36 36h-72l-36-36z" fill="#0d1728" stroke="url(#gold)" stroke-width="3"/>
+<text x="1074" y="98" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="900" fill="#f4c542">⚽</text>
+</svg>
