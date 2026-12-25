@@ -1315,12 +1315,16 @@ let manualAdminCheckGeneration=0;
 async function checkManualAdmin(session){
  const checkGeneration=++manualAdminCheckGeneration;
  const previousAdmin=manualAdminUser;
- manualAdminUser=null;
- if(session?.user){
-  const {data,error}=await manualDb.from('manual_pick_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
+ const sessionUser=session?.user||null;
+ // Keep the current authorised admin visible while the same account is rechecked.
+ // Clear immediately only when there is no session or a different account signs in.
+ if(!sessionUser||(previousAdmin&&previousAdmin.id!==sessionUser.id))manualAdminUser=null;
+ if(sessionUser){
+  const {data,error}=await manualDb.from('manual_pick_admins').select('user_id').eq('user_id',sessionUser.id).maybeSingle();
   if(checkGeneration!==manualAdminCheckGeneration)return;
-  if(!error&&data)manualAdminUser=session.user;
-  else if(error&&previousAdmin?.id===session.user.id)manualAdminUser=previousAdmin;
+  if(!error&&data)manualAdminUser=sessionUser;
+  else if(error&&previousAdmin?.id===sessionUser.id)manualAdminUser=previousAdmin;
+  else manualAdminUser=null;
  }
  if(checkGeneration!==manualAdminCheckGeneration)return;
  $('manualPickForm').hidden=!manualAdminUser;
