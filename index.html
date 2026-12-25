@@ -953,7 +953,7 @@ $('refreshDailyGoals').addEventListener('click',loadDailyGoalsPicks);
 /* Shared manual picks: public read, administrator-only write (Supabase RLS). */
 const SUPABASE_URL='https://vqdchidrwbfumprwoljz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_L6XnBOX1';
-const manualDb=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}}):null;
+const manualDb=window.surexSupabaseClient||(window.surexSupabaseClient=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}}):null);
 let manualEditId=null,manualAdminUser=null;
 let surexVisitorTimer=null,surexVisitorId=null,surexSessionId=null,surexVisibilityHandler=null;
 function surexUuid(){try{return crypto.randomUUID()}catch(e){return 'sx-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}}
@@ -1311,12 +1311,18 @@ function setAdminSubpage(name,options={}){
 document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{setAdminSubpage(button.dataset.adminTab);surexSavePagePosition();}));
 document.addEventListener('click',event=>{const tab=event.target.closest('#adminAccountPanel [data-admin-tab]');if(tab){try{localStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);sessionStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);localStorage.setItem('surex_current_section','adminAccountSection');sessionStorage.setItem('surex_current_section','adminAccountSection')}catch(e){}}},true);
 
+let manualAdminCheckGeneration=0;
 async function checkManualAdmin(session){
+ const checkGeneration=++manualAdminCheckGeneration;
+ const previousAdmin=manualAdminUser;
  manualAdminUser=null;
  if(session?.user){
   const {data,error}=await manualDb.from('manual_pick_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
+  if(checkGeneration!==manualAdminCheckGeneration)return;
   if(!error&&data)manualAdminUser=session.user;
+  else if(error&&previousAdmin?.id===session.user.id)manualAdminUser=previousAdmin;
  }
+ if(checkGeneration!==manualAdminCheckGeneration)return;
  $('manualPickForm').hidden=!manualAdminUser;
  $('manualLogoutBtn').hidden=!session;
  $('manualAdminStatus').textContent=manualAdminUser?'Signed in as authorised administrator. You can publish, edit and delete picks.':session?'This account is signed in but is not authorised to manage picks.':'Only approved administrator accounts can publish, edit or delete picks.';
@@ -1850,7 +1856,7 @@ window.addEventListener('hashchange',()=>{if(memberSession)return;const id=decod
 })();;</script><script>
 (function(){
  if(!window.supabase||!document.body)return;
- const db=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1');
+ const db=window.surexSupabaseClient||(window.surexSupabaseClient=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1'));
  const style=document.createElement('style');style.textContent=`
  #siteMenuAccountGroup [hidden],#personalAdminMenuGroup[hidden]{display:none!important}
  #surexProfileLauncher{position:fixed;z-index:1200;right:14px;bottom:calc(94px + env(safe-area-inset-bottom));border:1px solid #f4c542;border-radius:999px;padding:12px 17px;background:linear-gradient(135deg,#ffe18a,#e4a91e);color:#101827;font-weight:900;box-shadow:0 8px 25px #0008;cursor:pointer}
