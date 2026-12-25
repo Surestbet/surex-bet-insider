@@ -1466,12 +1466,14 @@ async function resolveSurexTeamBadge(name,league=''){
  try{const saved=JSON.parse(localStorage.getItem('surex-team-badges-v1')||'{}')[key];if(saved&&saved.expires>Date.now()){surexBadgeCache.set(key,saved.url||'');return saved.url||''}}catch(e){}
  if(surexBadgePending.has(key))return surexBadgePending.get(key);
  const task=(async()=>{try{
-  const response=await fetch('https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t='+encodeURIComponent(name),{cache:'force-cache'});
+  const response=await fetch('https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t='+encodeURIComponent(name),{cache:'force-cache'});
   if(!response.ok)throw Error('Badge directory unavailable');
-  const data=await response.json(),items=(data.teams||[]).filter(t=>t.strSport==='Soccer'&&norm(t.strTeam)===key);
-  let candidates=items;
-  if(league&&items.length>1){const lk=norm(league);const narrowed=items.filter(t=>norm(t.strLeague||'').includes(lk)||lk.includes(norm(t.strLeague||'')));if(narrowed.length)candidates=narrowed}
-  const unique=[...new Map(candidates.map(t=>[t.strBadge||t.strTeamBadge||t.strLogo,t])).values()];
+  const data=await response.json(),all=(data.teams||[]).filter(t=>String(t.strSport||'').toLowerCase()==='soccer');
+  const aliasMatch=t=>[t.strTeam,t.strTeamAlternate,t.strTeamShort].filter(Boolean).some(v=>[v,...String(v).split(',')].some(alias=>norm(alias)===key));
+  let candidates=all.filter(aliasMatch);
+  if(!candidates.length)candidates=all.filter(t=>norm(t.strTeam)===key);
+  if(league&&candidates.length>1){const lk=norm(league);const narrowed=candidates.filter(t=>norm(t.strLeague||'').includes(lk)||lk.includes(norm(t.strLeague||'')));if(narrowed.length)candidates=narrowed}
+  const unique=[...new Map(candidates.filter(t=>t.strBadge||t.strTeamBadge||t.strLogo).map(t=>[t.idTeam,t])).values()];
   const url=unique.length===1?(unique[0].strBadge||unique[0].strTeamBadge||unique[0].strLogo||''):'';
   const safe=/^https:\/\//i.test(url)?url:'';
   surexBadgeCache.set(key,safe);try{const store=JSON.parse(localStorage.getItem('surex-team-badges-v1')||'{}');store[key]={url:safe,expires:Date.now()+30*86400000};localStorage.setItem('surex-team-badges-v1',JSON.stringify(store))}catch(e){}
