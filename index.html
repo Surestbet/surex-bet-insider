@@ -225,6 +225,136 @@ header>.header-actions{width:100%;display:flex;justify-content:flex-end;align-it
 }
 </style>
 
+
+<!-- SUREX premium visual refresh: presentation-only CSS; existing markup and behaviour preserved. -->
+<style id="surex-premium-ui-refresh">
+:root{
+ --bg:#050a16;--panel:#0d1930;--panel-2:#101f39;--line:rgba(132,164,211,.2);
+ --gold:#f5c84b;--green:#63dda1;--red:#ff777f;--blue:#70cfff;--muted:#9fb1cc;
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(38,113,190,.2),transparent 34%),
+  radial-gradient(ellipse at 92% 9%,rgba(245,200,75,.12),transparent 28%),
+  radial-gradient(ellipse at 50% 100%,rgba(20,65,123,.17),transparent 44%),
+  #050a16;
+ color:#f4f7fc;
+}
+.wrap{max-width:1160px;padding-left:22px;padding-right:22px}
+header{
+ margin:8px 0 16px;padding:13px 15px!important;
+ border:1px solid rgba(135,169,215,.15);border-radius:20px;
+ background:linear-gradient(115deg,rgba(13,28,51,.88),rgba(7,15,29,.88));
+ box-shadow:0 14px 36px rgba(0,0,0,.24);
+}
+.brand-logo-image{filter:drop-shadow(0 10px 24px rgba(0,0,0,.42))}
+.card{
+ border:1px solid rgba(132,164,211,.19);
+ border-radius:20px;
+ background:linear-gradient(145deg,rgba(17,34,60,.97),rgba(8,18,35,.98));
+ box-shadow:0 16px 38px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.025);
+}
+.hero-card{
+ border-color:rgba(245,200,75,.38);
+ background:
+  radial-gradient(ellipse at 90% 8%,rgba(66,160,231,.2),transparent 38%),
+  radial-gradient(ellipse at 8% 100%,rgba(245,200,75,.11),transparent 42%),
+  linear-gradient(125deg,#142c4c,#0b172c 68%,#151b2e);
+}
+.hero-kicker{color:#f5ce66;letter-spacing:2.4px}
+h1,h2,h3{letter-spacing:.15px}
+h2{font-weight:900}
+h3{font-weight:850}
+.muted,small{color:#a7b8d0}
+.btn{
+ border:1px solid rgba(255,225,143,.4);
+ background:linear-gradient(135deg,#ffe28a 0%,#efbd43 52%,#c88a20 100%);
+ color:#101a2b;border-radius:12px;
+ box-shadow:0 7px 18px rgba(211,158,43,.12),inset 0 1px rgba(255,255,255,.55);
+ font-weight:900;
+}
+.btn.secondary{
+ border:1px solid rgba(120,169,221,.25);
+ background:linear-gradient(145deg,#263e5e,#142943);
+ color:#e7f1ff;box-shadow:none;
+}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn.secondary:hover{border-color:rgba(112,207,255,.5)}
+.field input,.field select,.manual-form textarea{
+ border:1px solid rgba(132,164,211,.3);
+ border-radius:12px;background:#081528;color:#f5f7fb;
+ box-shadow:inset 0 1px 5px rgba(0,0,0,.18);
+}
+.field input:focus,.field select:focus,.manual-form textarea:focus{
+ border-color:rgba(112,207,255,.75);outline:3px solid rgba(112,207,255,.1);
+}
+.fixture,.live-centre-match,.live-detail-panel,.manual-pick,.weekly-pick,
+.daily-match-card,.market,.live-score{
+ border-color:rgba(132,164,211,.23);
+ border-radius:15px;
+ background:linear-gradient(145deg,rgba(14,31,54,.98),rgba(8,19,36,.98));
+ box-shadow:0 9px 24px rgba(0,0,0,.16);
+}
+.fixture .teams,.teamline{color:#f4f7fc}
+.market .pick,.daily-best-pick>b{color:#ffda70}
+.daily-best-pick{
+ border-color:rgba(245,200,75,.42);
+ background:linear-gradient(135deg,rgba(35,58,79,.98),rgba(14,32,49,.98));
+}
+.meter{background:#263a55}
+.meter span{background:linear-gradient(90deg,#e5ad35,#ffe27f)}
+.tag{border:1px solid rgba(145,174,214,.15);font-weight:850}
+.tag.low{color:#8af0b8;background:rgba(34,116,79,.2);border-color:rgba(99,221,161,.25)}
+.tag.medium{color:#ffdc86;background:rgba(151,104,26,.2);border-color:rgba(245,200,75,.24)}
+.tag.high{color:#ff9ba0;background:rgba(145,43,53,.2);border-color:rgba(255,119,127,.25)}
+.notice{border-color:rgba(132,164,211,.22);background:rgba(18,39,65,.82)}
+.empty{border-color:rgba(132,164,211,.3);background:rgba(7,18,34,.55)}
+.home-nav button{
+ min-height:68px;border:1px solid rgba(132,164,211,.2);
+ border-radius:15px;background:linear-gradient(145deg,#172e4b,#0d1d34);
+ color:#f1f6ff;box-shadow:0 10px 22px rgba(0,0,0,.17);
+}
+.home-nav button:hover{border-color:rgba(245,200,75,.48);background:linear-gradient(145deg,#203b5e,#122640)}
+.site-menu{
+ border-color:rgba(245,200,75,.34);
+ background:linear-gradient(150deg,rgba(15,32,57,.99),rgba(4,11,23,.99));
+}
+.site-menu-item{border-radius:13px}
+.mobile-bottom-nav{
+ border-top:1px solid rgba(245,200,75,.2);
+ background:rgba(4,11,23,.96);
+ box-shadow:0 -12px 32px rgba(0,0,0,.38);
+}
+.mobile-bottom-nav button.active{
+ color:#ffe18a;
+ background:linear-gradient(145deg,rgba(245,200,75,.2),rgba(245,200,75,.055));
+ box-shadow:inset 0 0 0 1px rgba(245,200,75,.28);
+}
+a{color:#ffdc83}
+a:hover{color:#fff0bd}
+:focus-visible{outline-color:#70cfff}
+@media(min-width:761px){
+ .wrap{padding-top:18px}
+ header{margin-bottom:20px}
+ .home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .daily-pick-grid{gap:16px}
+ .card{padding:21px}
+ .hero-card{padding:clamp(28px,4vw,46px)}
+}
+@media(max-width:760px){
+ .wrap{padding:8px 11px 26px}
+ header{margin:4px 0 12px;padding:9px!important;border-radius:16px}
+ .card{border-radius:17px}
+ .btn{min-height:44px}
+ .home-nav{gap:8px}
+ .home-nav button{border-radius:13px}
+ .mobile-bottom-nav{padding-top:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ .btn:hover,.home-nav button:hover{transform:none}
+}
+</style>
+
 </head><body><main class="wrap">
 <header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
 <div class="site-menu-top"><div><span class="site-menu-eyebrow">SUREX NAVIGATION</span><strong>Explore the game</strong></div><span class="menu-live-pill"><i></i> LIVE DESK</span></div>
