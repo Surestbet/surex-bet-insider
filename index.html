@@ -436,7 +436,7 @@ function renderFixtures(events,targetId='fixtureList'){let sorted=[...events].so
 window.chooseFixture=function(i){selectedFixture=currentEvents[i];if(!selectedFixture)return;if(selectedFixture.folder){$('league').value=selectedFixture.folder+'|';loadedFolder='';loadedRows=[];}$('teamA').value=selectedFixture.home;$('teamB').value=selectedFixture.away;showSiteSection('selectMatchesSection');$('result').innerHTML='<div class="notice">Selected: <b>'+esc(selectedFixture.home)+' vs '+esc(selectedFixture.away)+'</b>. Loading the match analysis automatically…</div>';runAnalysis()};
 async function loadNextAvailableFixtures(startDate,folder){
  let leagues=await loadLeagueDirectory();
- if(folder&&folder!=='ALL')leagues=leagues.filter(x=>x.folder===folder);
+ if(folder&&folder!=='ALL')leagues=leagues.filter(x=>x.folder===folder);else leagues=leagues.filter(isTopLeague);
  let code=seasonCode(new Date(startDate+'T12:00:00'));
  let groups=await batches(leagues,8,async league=>{
   try{
