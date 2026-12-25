@@ -1,5 +1,5 @@
 (function(){
-const db=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1');
+const db=window.surexSupabaseClient||(window.surexSupabaseClient=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1'));
 const countries=['Argentina','Australia','Austria','Belgium','Brazil','Canada','Chile','China','Colombia','Croatia','Denmark','Egypt','England','France','Germany','Greece','India','Indonesia','Italy','Japan','Mexico','Netherlands','Nigeria','Norway','Poland','Portugal','Republic of Ireland','Saudi Arabia','Scotland','South Africa','South Korea','Spain','Sweden','Switzerland','Turkey','Ukraine','United States'];
 const $=id=>document.getElementById(id);
 let teams=[],chosen=[],leaguesByCountry={};
