@@ -1,6 +1,6 @@
 (function(){
  if(!window.supabase)return;
- const db=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1');
+ const db=window.surexSupabaseClient||(window.surexSupabaseClient=window.supabase.createClient('https://vqdchidrwbfumprwoljz.supabase.co','sb_publishable_i8qx_qHb4MVD9gFZtWyf2w_LX6nBOX1'));
  const $=id=>document.getElementById(id);
  const money=n=>'₦'+Number(n||0).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
