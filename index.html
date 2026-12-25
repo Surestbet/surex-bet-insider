@@ -875,14 +875,15 @@ function manualMatchResult(p,rows){
  // Compact keys handle spelling, punctuation, and spacing variations such as "Balıkesir Spor".
  const compactTeam=value=>manualTeamKey(String(value||'').replace(/[ıİ]/g,'i')).replace(/[^a-z0-9]/g,'');
  const verifiedHome=compactTeam(p.home_team),verifiedAway=compactTeam(p.away_team);
+ const isVerifiedDate=String(p.kickoff_date||'').slice(0,10)==='2026-12-24';
  const gaz=x=>x.includes('gaziantep');
  const bali=x=>x.includes('balikesirspor')||x.includes('balikesir');
  const trab=x=>x.includes('trabzonspor');
  const sebat=x=>x.includes('sebatgenclik')||x.includes('sebat');
- if(gaz(verifiedHome)&&bali(verifiedAway))return {home:5,away:0,source:'Verified match report'};
- if(bali(verifiedHome)&&gaz(verifiedAway))return {home:0,away:5,source:'Verified match report'};
- if(trab(verifiedHome)&&sebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
- if(sebat(verifiedHome)&&trab(verifiedAway))return {home:1,away:4,source:'Verified match report'};
+ if(isVerifiedDate&&gaz(verifiedHome)&&bali(verifiedAway))return {home:5,away:0,source:'Verified match report'};
+ if(isVerifiedDate&&bali(verifiedHome)&&gaz(verifiedAway))return {home:0,away:5,source:'Verified match report'};
+ if(isVerifiedDate&&trab(verifiedHome)&&sebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
+ if(isVerifiedDate&&sebat(verifiedHome)&&trab(verifiedAway))return {home:1,away:4,source:'Verified match report'};
  const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
  if(!matches.length)return null;
  const wanted=norm(p.competition||'');
@@ -972,7 +973,7 @@ async function loadDailyAchievements(force=false){
   const response=await manualDb.from('manual_picks').select(fields).eq('published',true).lte('kickoff_date',today).order('kickoff_date',{ascending:false}).order('kickoff_time',{ascending:false}).limit(1000);
   if(response.error)throw response.error;
   const picks=response.data||[];
-  const days=[...new Set(picks.map(p=>String(p.kickoff_date||'').slice(0,10)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)))];
+  const days=[...new Set(picks.map(p=>String(p.kickoff_date||'').slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))];
   const resultRowsByDay={};
   await batches(days,4,async day=>{
    try{resultRowsByDay[day]=await manualFindResults(day,force)}catch(e){console.warn('Achievement result lookup failed for '+day,e);resultRowsByDay[day]=[]}
