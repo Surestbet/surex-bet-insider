@@ -1,0 +1,68 @@
+/* SUREX BET INSIDER — premium interface system */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{
+ --gold:#f6c94b;--bg:#060b16;--panel:#0d1728;--line:rgba(143,174,216,.17);
+ --muted:#9aacc5;--green:#57dfa0;--red:#ff777f;--blue:#6ecbff;
+ --surface:linear-gradient(145deg,rgba(17,31,53,.97),rgba(9,18,33,.98));
+ --shadow:0 18px 48px rgba(0,0,0,.28);
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',system-ui,sans-serif;letter-spacing:.01em;background-color:#060b16;background-image:radial-gradient(ellipse at 12% 0%,rgba(24,105,174,.19),transparent 36%),radial-gradient(ellipse at 92% 16%,rgba(246,201,75,.075),transparent 28%),linear-gradient(155deg,#081426 0%,#060b16 55%,#090f1d 100%)}
+.wrap{max-width:1220px;padding:24px clamp(12px,2.4vw,30px)}
+h1,h2,h3,.brand-name,.hero-card h1{font-family:'Space Grotesk','DM Sans',sans-serif;letter-spacing:-.025em}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.12}
+h2{font-size:clamp(18px,2vw,22px);font-weight:700}
+h3{font-size:16px;font-weight:700}
+header{border:1px solid rgba(133,174,226,.2);border-radius:20px;background:rgba(9,19,35,.82);backdrop-filter:blur(20px);box-shadow:0 12px 38px rgba(0,0,0,.22)}
+.brand-name{font-weight:700;letter-spacing:-.035em}
+.brand-sub{font-family:'DM Sans',sans-serif;font-weight:700;letter-spacing:1.5px}
+.card,.fixture,.live-centre-match,.live-detail-panel,.manual-pick,.weekly-pick,.market,.daily-match-card,.live-score{
+ background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+}
+.card{padding:clamp(15px,2vw,22px);margin:14px 0;backdrop-filter:blur(16px);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.card:hover,.fixture:hover,.live-centre-match:hover,.manual-pick:hover{border-color:rgba(110,203,255,.32);box-shadow:0 20px 46px rgba(0,0,0,.34)}
+.hero-card{border:1px solid rgba(246,201,75,.28);background:radial-gradient(ellipse at 90% 8%,rgba(39,142,213,.2),transparent 38%),linear-gradient(125deg,#102542,#0b172a 68%,#151c2b);box-shadow:0 24px 60px rgba(0,0,0,.32)}
+.hero-kicker,.source{letter-spacing:1.3px;font-weight:800}
+.btn,button.btn{font-family:'DM Sans',sans-serif;font-weight:800;letter-spacing:.015em;border-radius:12px;background:linear-gradient(135deg,#ffdf83,#efb92f);box-shadow:0 7px 18px rgba(246,201,75,.13);transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.btn:hover,button.btn:hover{filter:brightness(1.07);box-shadow:0 10px 24px rgba(246,201,75,.2);transform:translateY(-1px)}
+.btn.secondary{background:#172a43;border:1px solid rgba(144,177,218,.22);color:#e8f1ff;box-shadow:none}
+input,select,textarea,.field input,.field select{border-radius:12px!important;border:1px solid rgba(143,174,216,.24)!important;background:#081426!important;color:#f5f8ff!important}
+input:focus,select:focus,textarea:focus{border-color:rgba(110,203,255,.7)!important;box-shadow:0 0 0 3px rgba(110,203,255,.1)}
+.pill,.tag{border:1px solid rgba(143,174,216,.16);background:#172a43;color:#c9d9ed;padding:5px 9px;font-weight:700}
+.tag.low{background:rgba(37,130,91,.18);border-color:rgba(87,223,160,.25);color:#7be7b2}
+.tag.medium{background:rgba(175,128,35,.17);border-color:rgba(246,201,75,.25);color:#f4d17c}
+.tag.high{background:rgba(173,57,70,.17);border-color:rgba(255,119,127,.25);color:#ff9ca2}
+.fixture,.live-centre-match,.manual-pick{padding:15px;margin:12px 0}
+.market-grid{gap:14px}
+.market{padding:16px}
+.market .pick,.daily-best-pick>b{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em}
+.meter{height:8px;background:#1a2a40;border-radius:20px}
+.meter span{border-radius:20px;background:linear-gradient(90deg,#5cbcf1,#f6c94b)}
+.statline,.history{border-color:rgba(143,174,216,.14);padding:10px 0}
+.notice{border-radius:14px;background:rgba(29,55,83,.55);border-color:rgba(110,203,255,.2)}
+.empty{border-radius:14px;border-color:rgba(143,174,216,.25)}
+.home-nav{gap:12px}
+.home-nav button{min-height:62px;border-radius:15px;background:linear-gradient(145deg,#132844,#0d1b30);border:1px solid rgba(143,174,216,.19);color:#edf4ff;font-size:13px;font-weight:800;letter-spacing:.01em}
+.home-nav button:hover{border-color:rgba(246,201,75,.42);background:linear-gradient(145deg,#1a3555,#10233b)}
+.live-centre-tabs button{border-radius:12px;background:#101f35;border-color:rgba(143,174,216,.2);font-weight:800}
+.live-centre-tabs button.active{background:linear-gradient(135deg,#ffdf83,#efb92f);border-color:#f6c94b;color:#111a28;box-shadow:0 7px 20px rgba(246,201,75,.12)}
+.live-centre-match .score{font-family:'Space Grotesk',sans-serif;font-size:25px}
+.daily-best-pick{border-radius:14px;background:linear-gradient(135deg,rgba(31,67,86,.75),rgba(14,32,49,.92));border-color:rgba(110,203,255,.23)}
+.daily-best-pick>strong{font-family:'Space Grotesk',sans-serif}
+.daily-analysis{border-color:rgba(143,174,216,.16)}
+.mobile-bottom-nav{background:rgba(5,12,24,.94);border-top:1px solid rgba(143,174,216,.2);box-shadow:0 -12px 32px rgba(0,0,0,.34)}
+.mobile-bottom-nav button{font-family:'DM Sans',sans-serif;font-weight:800;letter-spacing:.02em}
+.mobile-bottom-nav button.active{color:#ffdc76;background:linear-gradient(145deg,rgba(246,201,75,.17),rgba(110,203,255,.06));box-shadow:inset 0 0 0 1px rgba(246,201,75,.24)}
+footer{color:#8195b1}
+a{color:#83d3ff;text-decoration-thickness:1px;text-underline-offset:3px}
+.team-badge-wrap{background:#12233a;border-color:rgba(143,174,216,.28);box-shadow:0 5px 14px rgba(0,0,0,.2)}
+@media(max-width:760px){
+ .wrap{padding:10px 12px calc(94px + env(safe-area-inset-bottom))}
+ header{border-radius:17px}
+ .card{border-radius:16px;padding:14px;margin:11px 0}
+ .home-nav{gap:8px}
+ .home-nav button{min-height:70px;border-radius:13px;font-size:11px}
+ .mobile-bottom-nav{padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+ .mobile-bottom-nav button{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
