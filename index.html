@@ -944,13 +944,13 @@ $('manualRefreshResults')?.addEventListener('click',async()=>{
 
 function setAdminSubpage(name,options={}){
  const allowed=['overview','picks','codes','insights','members'];if(!allowed.includes(name))name='overview';
- if(options.save!==false){try{localStorage.setItem('surex_admin_subpage',name)}catch(e){}}
+ if(options.save!==false){try{localStorage.setItem('surex_admin_subpage',name);sessionStorage.setItem('surex_admin_subpage',name)}catch(e){}}
  document.querySelectorAll('[data-admin-page]').forEach(el=>el.classList.toggle('active',el.dataset.adminPage===name));
  document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(el=>{const active=el.dataset.adminTab===name;el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
  if(name==='members')loadRegisteredMembers().catch(e=>{const status=$('registeredMembersStatus');if(status)status.textContent='Member directory could not start: '+(e.message||'Please refresh the page.');});
 }
 document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{setAdminSubpage(button.dataset.adminTab);surexSavePagePosition();}));
-document.addEventListener('click',event=>{const tab=event.target.closest('#adminAccountPanel [data-admin-tab]');if(tab){try{localStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);localStorage.setItem('surex_current_section','adminAccountSection')}catch(e){}}},true);
+document.addEventListener('click',event=>{const tab=event.target.closest('#adminAccountPanel [data-admin-tab]');if(tab){try{localStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);sessionStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);localStorage.setItem('surex_current_section','adminAccountSection');sessionStorage.setItem('surex_current_section','adminAccountSection')}catch(e){}}},true);
 
 async function checkManualAdmin(session){
  manualAdminUser=null;
@@ -961,7 +961,7 @@ async function checkManualAdmin(session){
  $('manualPickForm').hidden=!manualAdminUser;
  $('manualLogoutBtn').hidden=!session;
  $('manualAdminStatus').textContent=manualAdminUser?'Signed in as authorised administrator. You can publish, edit and delete picks.':session?'This account is signed in but is not authorised to manage picks.':'Only approved administrator accounts can publish, edit or delete picks.';
- $('adminSubnav').hidden=!manualAdminUser;let savedAdminPage='overview';try{const saved=localStorage.getItem('surex_admin_subpage');if(['overview','picks','codes','insights','members'].includes(saved))savedAdminPage=saved;}catch(e){}setAdminSubpage(manualAdminUser?savedAdminPage:'overview',{save:false});
+ $('adminSubnav').hidden=!manualAdminUser;let savedAdminPage='overview';try{const saved=localStorage.getItem('surex_admin_subpage')||sessionStorage.getItem('surex_admin_subpage');if(['overview','picks','codes','insights','members'].includes(saved))savedAdminPage=saved;}catch(e){}setAdminSubpage(manualAdminUser?savedAdminPage:'overview',{save:false});
  $('adminFeedbackCentre').hidden=!manualAdminUser;
  $('freeBetAdminPanel').hidden=!manualAdminUser;
  const personalAdminMenu=$('personalAdminMenuGroup');if(personalAdminMenu)personalAdminMenu.hidden=!(manualAdminUser&&String(manualAdminUser.email||'').toLowerCase()==='christopherosaretinosifo@gmail.com');
@@ -1141,7 +1141,7 @@ function surexSavePagePosition(){
   localStorage.setItem('surex_scroll_'+section,String(window.scrollY||document.documentElement.scrollTop||0));
   if(section==='adminAccountSection'){
    const activeAdminTab=document.querySelector('#adminAccountPanel [data-admin-tab].active')?.dataset.adminTab;
-   if(activeAdminTab&&['overview','picks','codes','insights','members'].includes(activeAdminTab))localStorage.setItem('surex_admin_subpage',activeAdminTab);
+   if(activeAdminTab&&['overview','picks','codes','insights','members'].includes(activeAdminTab)){localStorage.setItem('surex_admin_subpage',activeAdminTab);sessionStorage.setItem('surex_admin_subpage',activeAdminTab);}
   }
  }catch(e){}
 }
@@ -1152,7 +1152,7 @@ function surexRestoreSavedView(){
    const active=document.querySelector('.page-section.active')?.id||'home';
    if(active!==savedSection)showSiteSection(savedSection,{save:false});
    if(savedSection==='adminAccountSection'){
-    const savedTab=localStorage.getItem('surex_admin_subpage');
+    const savedTab=localStorage.getItem('surex_admin_subpage')||sessionStorage.getItem('surex_admin_subpage');
     if(['overview','picks','codes','insights','members'].includes(savedTab)&&typeof setAdminSubpage==='function')setAdminSubpage(savedTab,{save:false});
    }
    const savedY=Number(localStorage.getItem('surex_scroll_'+savedSection)||0);
