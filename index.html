@@ -949,7 +949,8 @@ function setAdminSubpage(name,options={}){
  document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(el=>{const active=el.dataset.adminTab===name;el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
  if(name==='members')loadRegisteredMembers().catch(e=>{const status=$('registeredMembersStatus');if(status)status.textContent='Member directory could not start: '+(e.message||'Please refresh the page.');});
 }
-document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>setAdminSubpage(button.dataset.adminTab)));
+document.querySelectorAll('#adminAccountPanel [data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{setAdminSubpage(button.dataset.adminTab);surexSavePagePosition();}));
+document.addEventListener('click',event=>{const tab=event.target.closest('#adminAccountPanel [data-admin-tab]');if(tab){try{localStorage.setItem('surex_admin_subpage',tab.dataset.adminTab);localStorage.setItem('surex_current_section','adminAccountSection')}catch(e){}}},true);
 
 async function checkManualAdmin(session){
  manualAdminUser=null;
@@ -1134,13 +1135,40 @@ let initialSection='home';if(location.hash==='#admin-access')initialSection='adm
 showSiteSection(initialSection,{save:false});
 // Preserve the active page and its scroll position if Android/Chrome discards and restores this tab.
 function surexSavePagePosition(){
- try{const section=document.querySelector('.page-section.active')?.id||'home';localStorage.setItem('surex_scroll_'+section,String(window.scrollY||0));localStorage.setItem('surex_current_section',section);}catch(e){}
+ try{
+  const section=document.querySelector('.page-section.active')?.id||'home';
+  localStorage.setItem('surex_current_section',section);
+  localStorage.setItem('surex_scroll_'+section,String(window.scrollY||document.documentElement.scrollTop||0));
+  if(section==='adminAccountSection'){
+   const activeAdminTab=document.querySelector('#adminAccountPanel [data-admin-tab].active')?.dataset.adminTab;
+   if(activeAdminTab&&['overview','picks','codes','insights','members'].includes(activeAdminTab))localStorage.setItem('surex_admin_subpage',activeAdminTab);
+  }
+ }catch(e){}
+}
+function surexRestoreSavedView(){
+ try{
+  const savedSection=localStorage.getItem('surex_current_section');
+  if(savedSection&&document.getElementById(savedSection)?.classList.contains('page-section')){
+   const active=document.querySelector('.page-section.active')?.id||'home';
+   if(active!==savedSection)showSiteSection(savedSection,{save:false});
+   if(savedSection==='adminAccountSection'){
+    const savedTab=localStorage.getItem('surex_admin_subpage');
+    if(['overview','picks','codes','insights','members'].includes(savedTab)&&typeof setAdminSubpage==='function')setAdminSubpage(savedTab,{save:false});
+   }
+   const savedY=Number(localStorage.getItem('surex_scroll_'+savedSection)||0);
+   if(Number.isFinite(savedY)&&savedY>0)window.scrollTo({top:savedY,behavior:'auto'});
+  }
+ }catch(e){}
 }
 let surexScrollSaveTimer=null;
 window.addEventListener('scroll',()=>{if(surexScrollSaveTimer)clearTimeout(surexScrollSaveTimer);surexScrollSaveTimer=setTimeout(surexSavePagePosition,180)},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')surexSavePagePosition();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')surexSavePagePosition();else{setTimeout(surexRestoreSavedView,180);setTimeout(surexRestoreSavedView,650);}});
 window.addEventListener('pagehide',surexSavePagePosition);
-window.addEventListener('pageshow',()=>{setTimeout(()=>{try{const section=document.querySelector('.page-section.active')?.id||'home';const saved=Number(localStorage.getItem('surex_scroll_'+section));if(Number.isFinite(saved)&&saved>0)window.scrollTo({top:saved,behavior:'auto'});if(section==='adminAccountSection'){const tab=localStorage.getItem('surex_admin_subpage');if(['overview','picks','codes','insights','members'].includes(tab))setAdminSubpage(tab,{save:false});}}catch(e){}},120);});
+window.addEventListener('beforeunload',surexSavePagePosition);
+window.addEventListener('freeze',surexSavePagePosition);
+window.addEventListener('pageshow',()=>{setTimeout(surexRestoreSavedView,120);setTimeout(surexRestoreSavedView,700);});
+window.addEventListener('focus',()=>setTimeout(surexRestoreSavedView,180));
+document.addEventListener('resume',()=>setTimeout(surexRestoreSavedView,180));
 window.addEventListener('hashchange',()=>{const id=location.hash==='#admin-access'?'adminAccountSection':decodeURIComponent(location.hash.slice(1));if(!id||!document.getElementById(id)?.classList.contains('page-section'))showSiteSection('home',{save:false});else showSiteSection(id,{save:false});});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
