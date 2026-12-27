@@ -1,18 +1,18 @@
 {
   "name": "SUREX BET INSIDER",
   "short_name": "SUREX BET",
-  "description": "Sports fixture lookup, team comparison and match prediction analysis.",
+  "description": "Daily football predictions, match analysis and free bet booking codes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#09111e",
+  "background_color": "#071326",
   "theme_color": "#101827",
   "icons": [
     {
       "src": "./assets/surex-app-icon.svg",
-      "sizes": "any",
+      "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
