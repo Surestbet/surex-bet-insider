@@ -57,8 +57,8 @@ jobs:
       - name: Publish APK download for users
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.1.0
-          name: SUREX BET INSIDER Android v1.1.0
+          tag_name: android-v1.1.1
+          name: SUREX BET INSIDER Android v1.1.1
           body: |
             Install SUREX BET INSIDER on Android.
 
