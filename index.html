@@ -676,7 +676,7 @@ window.analyseSearchFixture=async function(i,targetId='searchFixtureList'){
   const response=await fetch(SUPABASE_URL+'/functions/v1/surex-search-analysis',{
    method:'POST',
    headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+session.access_token},
-   body:JSON.stringify({homeTeam:fixture.home,awayTeam:fixture.away,competition:fixture.league||fixture.folder||'Football',country:fixture.country||'',matchDate:fixture.date,kickoffTime:fixture.time||'',fixtureFolder:fixture.folder||'',fixtureSource:'Open Matchday fixture schedule',fixtureSourceUrl:sourceUrl})
+   body:JSON.stringify({homeTeam:fixture.home,awayTeam:fixture.away,competition:fixture.league||fixture.folder||'Football',country:fixture.country||'',matchDate:fixture.date,kickoffTime:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(fixture.time||'')?fixture.time:'',fixtureFolder:fixture.folder||'',fixtureSource:'Open Matchday fixture schedule',fixtureSourceUrl:sourceUrl})
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'Match analysis could not be completed.');
