@@ -1882,6 +1882,7 @@ loadFootballNews();loadFootballVideos();
 </script><script>(function(){const gate=document.getElementById('surexMemberGate');if(!gate||!window.supabase)return;
 const email=document.getElementById('surexGateEmail'),pass=document.getElementById('surexGatePassword'),confirmPass=document.getElementById('surexGateConfirm'),form=document.getElementById('surexGateForm'),status=document.getElementById('surexGateStatus'),submit=document.getElementById('surexGateSubmit'),magic=document.getElementById('surexGateMagic'),forgot=document.getElementById('surexGateForgot'),usernameInput=document.getElementById('surexGateUsername');
 let mode='login',pendingSection='home',memberSession=null;
+let surexPasswordRecoveryInProgress=/(?:^|[&#])type=recovery(?:&|$)/i.test(location.hash)||/[?&]type=recovery(?:&|$)/i.test(location.search);
 function friendlyAuthError(err,context='login'){
  const code=String(err?.code||err?.error_code||'').toLowerCase(),message=String(err?.message||err?.msg||'').toLowerCase(),statusCode=Number(err?.status||err?.statusCode||0);
  if(code==='over_email_send_rate_limit'||message.includes('over_email_send_rate_limit')||message.includes('email rate limit')||message.includes('too many emails'))return 'Supabase has temporarily limited email requests. Please wait a while before trying again. Avoid repeated signup or password-reset attempts.';
@@ -1904,7 +1905,7 @@ function goToSection(id){closeGate();if(typeof showSiteSection==='function')show
 document.getElementById('surexGateLoginTab').onclick=()=>setMode('login');
 document.getElementById('surexGateSignupTab').onclick=()=>setMode('signup');
 forgot.addEventListener('click',async()=>{const em=email.value.trim();if(!em){status.textContent='Enter your registered email address first.';email.focus();return;}forgot.disabled=true;status.textContent='Requesting a password reset…';try{const {error}=await manualDb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;status.textContent='Password reset request sent. Check your inbox and spam folder. If no email arrives, wait before requesting another reset.';}catch(err){status.textContent=friendlyAuthError(err,'recovery');}finally{forgot.disabled=false;}});
-manualDb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){gate.classList.add('open');document.body.style.overflow='hidden';setMode('recovery');status.textContent='Enter a new password for your account.';}});
+manualDb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){surexPasswordRecoveryInProgress=true;pendingSection='home';gate.classList.add('open');document.body.style.overflow='hidden';setMode('recovery');status.textContent='Enter a new password for your account.';}});
 form.addEventListener('submit',async e=>{
  e.preventDefault();const em=email.value.trim().toLowerCase();
  if(mode==='signup'&&pass.value!==confirmPass.value){status.textContent='Your passwords do not match.';return;}
@@ -1914,7 +1915,9 @@ form.addEventListener('submit',async e=>{
   let result;
   if(mode==='recovery'){
    result=await manualDb.auth.updateUser({password:pass.value});if(result.error)throw result.error;
-   status.textContent='Password updated successfully. You can now log in with your new password.';pass.value='';confirmPass.value='';setMode('login');return;
+   status.textContent='Password updated successfully. You can now log in with your new password.';pass.value='';confirmPass.value='';
+   try{await manualDb.auth.signOut();}catch(signOutError){console.warn('Recovery session sign-out notice:',signOutError.message)}
+   memberSession=null;surexPasswordRecoveryInProgress=false;setMode('login');return;
   }else if(mode==='signup'){
    const requestedUsername=usernameInput.value.trim().toLowerCase();
    if(!/^[a-z0-9_]{3,20}$/.test(requestedUsername))throw new Error('Choose a username using 3–20 letters, numbers or underscores.');
@@ -1936,9 +1939,9 @@ form.addEventListener('submit',async e=>{
 });
 document.addEventListener('click',e=>{const item=e.target.closest('[data-open-section]');if(!item)return;const id=item.dataset.openSection||'home';if(id==='home'||id==='adminAccountSection'||memberSession)return;e.preventDefault();e.stopImmediatePropagation();if(typeof setSiteMenuOpen==='function')setSiteMenuOpen(false);openGate(id);},true);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="community.html"],a[href*="free-bet-codes.html"]');if(!a||memberSession)return;e.preventDefault();e.stopImmediatePropagation();openGate(a.href.includes('community.html')?'community':'free-bet-codes');},true);
-manualDb.auth.getSession().then(({data})=>{memberSession=data.session;if(memberSession&&gate.classList.contains('open')){goToSection(pendingSection);return;}if(!memberSession){const hash=decodeURIComponent(location.hash.slice(1));if(hash&&hash!=='admin-access'&&hash!=='adminAccountSection'&&document.getElementById(hash)?.classList.contains('page-section')){pendingSection=hash;showSiteSection('home',{save:false});openGate(hash);}else if(hash==='admin-access'||hash==='adminAccountSection'){pendingSection='adminAccountSection';showSiteSection('adminAccountSection',{save:false});}}});
-manualDb.auth.onAuthStateChange((_event,session)=>{memberSession=session;if(session&&gate.classList.contains('open')){status.textContent='Signed in. Opening your member area…';setTimeout(()=>goToSection(pendingSection),250);}});
-window.addEventListener('hashchange',()=>{if(memberSession)return;const id=decodeURIComponent(location.hash.slice(1));if(id&&id!=='admin-access'&&id!=='adminAccountSection'&&document.getElementById(id)?.classList.contains('page-section')){pendingSection=id;showSiteSection('home',{save:false});openGate(id);}else if(id==='admin-access'||id==='adminAccountSection'){pendingSection='adminAccountSection';showSiteSection('adminAccountSection',{save:false});}});
+manualDb.auth.getSession().then(({data})=>{memberSession=data.session;if(surexPasswordRecoveryInProgress){gate.classList.add('open');document.body.style.overflow='hidden';setMode('recovery');return;}if(memberSession&&gate.classList.contains('open')){goToSection(pendingSection);return;}if(!memberSession){const hash=decodeURIComponent(location.hash.slice(1));if(hash&&hash!=='admin-access'&&hash!=='adminAccountSection'&&document.getElementById(hash)?.classList.contains('page-section')){pendingSection=hash;showSiteSection('home',{save:false});openGate(hash);}else if(hash==='admin-access'||hash==='adminAccountSection'){pendingSection='adminAccountSection';showSiteSection('adminAccountSection',{save:false});}}});
+manualDb.auth.onAuthStateChange((_event,session)=>{memberSession=session;if(surexPasswordRecoveryInProgress)return;if(session&&gate.classList.contains('open')){status.textContent='Signed in. Opening your member area…';setTimeout(()=>goToSection(pendingSection),250);}});
+window.addEventListener('hashchange',()=>{if(surexPasswordRecoveryInProgress||memberSession)return;const id=decodeURIComponent(location.hash.slice(1));if(id&&id!=='admin-access'&&id!=='adminAccountSection'&&document.getElementById(id)?.classList.contains('page-section')){pendingSection=id;showSiteSection('home',{save:false});openGate(id);}else if(id==='admin-access'||id==='adminAccountSection'){pendingSection='adminAccountSection';showSiteSection('adminAccountSection',{save:false});}});
 })();;</script><script>
 (function(){
  if(!window.supabase||!document.body)return;
