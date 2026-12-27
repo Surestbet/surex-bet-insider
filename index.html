@@ -438,6 +438,16 @@ a:hover{color:#fff0bd}
   <span class="menu-item-icon">🔐</span><span class="menu-item-copy"><b>My Admin Account</b><small>Private dashboard and controls</small></span><span class="menu-item-arrow">›</span>
  </button>
 </div><div class="site-menu-bottom"><span>⚽</span> READ THE GAME. BET WITH INSIGHT.</div></nav></div></header>
+<section class="card" id="surexAlertsCard" style="margin:16px 0;padding:18px;border:1px solid rgba(244,197,66,.35);background:linear-gradient(135deg,rgba(244,197,66,.09),rgba(8,19,36,.92))">
+ <div class="hero-kicker">SUREX ALERTS</div><h2 style="margin:6px 0">GET NEW PICKS & FREE BET CODES</h2>
+ <p class="muted" style="margin:6px 0 14px">Turn on browser alerts so you know when a new daily pick or free bet code is published.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:14px;margin:12px 0">
+  <label style="display:flex;gap:8px;align-items:center"><input id="surexNotifyDaily" type="checkbox" checked> Daily picks</label>
+  <label style="display:flex;gap:8px;align-items:center"><input id="surexNotifyCodes" type="checkbox" checked> Free bet codes</label>
+ </div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="button" id="surexEnableAlerts">ENABLE / UPDATE ALERTS</button><button class="btn secondary" type="button" id="surexDisableAlerts">TURN OFF ALERTS</button></div>
+ <p id="surexAlertsStatus" class="notice" role="status" aria-live="polite" style="margin:12px 0 0">Notifications are currently off. Enable them on this device.</p>
+</section>
 <section class="card home-only news-desk" id="footballNewsSection" aria-labelledby="footballNewsTitle">
 <div class="news-heading"><div><div class="hero-kicker">WORLD FOOTBALL ROUND-UP</div><h2 id="footballNewsTitle">FOOTBALL NEWS</h2></div><div class="news-live-label">AUTOMATIC NEWS FEED</div></div>
 <p class="muted" style="font-size:12px;margin:8px 0 4px">Latest headlines, match reports, results, previews, transfers and league updates from across world football.</p>
@@ -1422,6 +1432,59 @@ async function loadAdminFreeBetCodes(){
   return '<article class="manual-pick"><div class="manual-meta"><span class="pill">'+manualEscape(x.bookmaker)+'</span><span class="tag '+(expired?'high':'low')+'">'+(expired?'EXPIRED':(x.published?'PUBLISHED':'UNPUBLISHED'))+'</span><span class="pill">'+Number(x.total_odds||0).toFixed(2)+' odds</span></div><h3>'+manualEscape(x.booking_code)+'</h3><p class="muted">'+Number(x.match_count||0)+' matches'+(x.expires_at?' · Expires '+manualEscape(x.expires_at):'')+'</p>'+(x.matches?'<p>'+manualEscape(x.matches).replace(/\n/g,'<br>')+'</p>':'')+'<div class="manual-actions"><button class="btn secondary" type="button" data-admin-code-delete="'+manualEscape(x.id)+'">DELETE CODE</button></div></article>';
  }).join(''):'<div class="empty">No free bet codes have been published yet.</div>';
 }
+
+// SUREX browser push alerts: category preferences and secure Edge Function calls.
+(function(){
+ const edgeUrl=SUPABASE_URL+'/functions/v1/surex-push';
+ const status=document.getElementById('surexAlertsStatus');
+ const daily=document.getElementById('surexNotifyDaily');
+ const codes=document.getElementById('surexNotifyCodes');
+ const enable=document.getElementById('surexEnableAlerts');
+ const disable=document.getElementById('surexDisableAlerts');
+ if(!status||!daily||!codes||!enable||!disable||!manualDb)return;
+ const b64=(value)=>{const pad='='.repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))};
+ async function callPush(payload,token){
+  const headers={'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY};
+  if(token)headers.Authorization='Bearer '+token;
+  const response=await fetch(edgeUrl,{method:'POST',headers,body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Notification service could not complete the request.');
+  return data;
+ }
+ async function refreshStatus(){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)){status.textContent='This browser does not support web push notifications. Please use Chrome.';return}
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg?await reg.pushManager.getSubscription():null;status.textContent=sub?'Alerts are enabled on this device. You can update the categories above.':'Notifications are currently off. Enable them on this device.'}catch(e){status.textContent='Could not check notification status.'}
+ }
+ enable.addEventListener('click',async()=>{
+  enable.disabled=true;status.textContent='Setting up your alerts…';
+  try{
+   if(!('serviceWorker'in navigator)||!('PushManager'in window))throw new Error('Please use a browser that supports push notifications, such as Chrome.');
+   if(!daily.checked&&!codes.checked)throw new Error('Choose at least one alert category.');
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications for this website in Chrome settings.');
+   const config=await callPush({action:'config'});
+   const reg=await navigator.serviceWorker.register('./sw.js');
+   await navigator.serviceWorker.ready;
+   let sub=await reg.pushManager.getSubscription();
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(config.publicKey)});
+   await callPush({action:'subscribe',subscription:sub.toJSON(),notifyDailyPicks:daily.checked,notifyFreeBetCodes:codes.checked});
+   status.textContent='Success! Alerts are enabled for '+[daily.checked?'daily picks':'',codes.checked?'free bet codes':''].filter(Boolean).join(' and ')+'.';
+  }catch(e){status.textContent=e.message||'Could not enable alerts.'}
+  finally{enable.disabled=false}
+ });
+ disable.addEventListener('click',async()=>{
+  disable.disabled=true;status.textContent='Turning off alerts…';
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg?await reg.pushManager.getSubscription():null;if(sub){await callPush({action:'unsubscribe',endpoint:sub.endpoint});await sub.unsubscribe()}status.textContent='Alerts have been turned off on this device.'}
+  catch(e){status.textContent=e.message||'Could not turn off alerts.'}
+  finally{disable.disabled=false}
+ });
+ refreshStatus();
+ window.surexSendPublishAlert=async(type,payload)=>{
+  try{const {data,error}=await manualDb.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('Administrator session not found.');await callPush({action:'publish',type,...payload},token)}
+  catch(e){console.warn('SUREX push alert was not sent:',e.message)}
+ };
+})();
+
 $('refreshAdminFreeBetCodes').addEventListener('click',loadAdminFreeBetCodes);
 $('adminFreeBetCodeForm').addEventListener('submit',async event=>{
  event.preventDefault();if(!manualAdminUser){$('adminFreeBetCodeStatus').textContent='Administrator access is required.';return}
@@ -1429,6 +1492,7 @@ $('adminFreeBetCodeForm').addEventListener('submit',async event=>{
  const payload={bookmaker:$('adminCodeBookmaker').value.trim(),booking_code:$('adminCodeBooking').value.trim(),match_count:Number($('adminCodeMatchesCount').value),total_odds:Number($('adminCodeOdds').value),matches:$('adminCodeDetails').value.trim(),expires_at:$('adminCodeExpiry').value||null,published:true};
  const {error}=await manualDb.from('free_bet_codes').insert(payload);button.disabled=false;
  if(error){$('adminFreeBetCodeStatus').textContent='Publish failed: '+error.message;return}
+ if(window.surexSendPublishAlert)window.surexSendPublishAlert('free_bet_code',{bookmaker:payload.bookmaker,match_count:payload.match_count,total_odds:payload.total_odds});
  $('adminFreeBetCodeForm').reset();$('adminFreeBetCodeStatus').textContent='Free bet code published successfully.';await loadAdminFreeBetCodes();
 });
 $('adminFreeBetCodeList').addEventListener('click',async event=>{
@@ -1449,7 +1513,7 @@ $('manualPickForm').addEventListener('submit',async e=>{
  const payload={home_team:$('manualHome').value.trim(),away_team:$('manualAway').value.trim(),competition:$('manualCompetition').value.trim(),kickoff_date:$('manualDate').value,kickoff_time:$('manualTime').value,selection:$('manualSelection').value.trim(),risk_level:$('manualRisk').value,analysis:$('manualAnalysis').value.trim(),published:true};
  if(payload.home_team.toLowerCase()===payload.away_team.toLowerCase()){$('manualAdminStatus').textContent='Home and away teams must be different.';return}
  const b=$('manualSaveBtn');b.disabled=true;b.textContent='SAVING…';
- try{let result=manualEditId?await manualDb.from('manual_picks').update(payload).eq('id',manualEditId):await manualDb.from('manual_picks').insert(payload);if(result.error)throw result.error;resetManualForm();$('manualAdminStatus').textContent='Pick successfully published to the website.';await loadManualPicks()}
+ try{const isNewPick=!manualEditId;let result=isNewPick?await manualDb.from('manual_picks').insert(payload):await manualDb.from('manual_picks').update(payload).eq('id',manualEditId);if(result.error)throw result.error;if(isNewPick&&window.surexSendPublishAlert)window.surexSendPublishAlert('daily_pick',{home_team:payload.home_team,away_team:payload.away_team,selection:payload.selection});resetManualForm();$('manualAdminStatus').textContent='Pick successfully published to the website.';await loadManualPicks()}
  catch(err){$('manualAdminStatus').textContent='Could not save pick: '+(err.message||'Please retry.')}
  finally{b.disabled=false;b.textContent=manualEditId?'UPDATE PICK':'PUBLISH PICK'}
 });
