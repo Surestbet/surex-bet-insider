@@ -89,9 +89,13 @@ def probabilities(lh, la, cap=10):
             if h > 0 and a > 0: btts += p
     # Account for the tiny omitted tail by normalizing the full joint grid.
     total = sum(hp) * sum(ap)
-    return {"home": home/total, "draw": draw/total, "away": away/total,
-            "over25": over/total, "under25": 1-over/total,
-            "btts_yes": btts/total, "btts_no": 1-btts/total}
+    ph, pd, pa = home/total, draw/total, away/total
+    po, pb = over/total, btts/total
+    return {"home": ph, "draw": pd, "away": pa,
+            "double_chance_1x": ph + pd, "double_chance_x2": pd + pa,
+            "double_chance_12": ph + pa,
+            "over25": po, "under25": 1-po,
+            "btts_yes": pb, "btts_no": 1-pb}
 
 def predict_before(match, history, min_team_games=5, prior_weight=5.0):
     prior = [x for x in history if x["league"] == match["league"]]
