@@ -418,8 +418,16 @@ a:hover{color:#fff0bd}
 }
 </style>
 
-<link rel="stylesheet" href="./premium-ui.css?v=1"></head><body><main class="wrap">
-<header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
+<link rel="stylesheet" href="./premium-ui.css?v=1"><style id="surex-refresh-controls">
+.app-refresh-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 11px;border:1px solid rgba(112,207,255,.4);border-radius:11px;background:linear-gradient(145deg,#173b58,#101e34);color:#d9f3ff;font-size:11px;font-weight:900;letter-spacing:.4px;cursor:pointer}
+.app-refresh-button>span:first-child{font-size:20px;line-height:1}.app-refresh-button:disabled{opacity:.65}
+.app-refresh-button.is-refreshing>span:first-child{animation:surexRefreshSpin .8s linear infinite}
+@keyframes surexRefreshSpin{to{transform:rotate(360deg)}}
+#surexPullRefreshStatus{position:fixed;z-index:60000;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-150%);padding:10px 16px;border:1px solid rgba(112,207,255,.45);border-radius:24px;background:rgba(9,27,48,.97);color:#e5f7ff;font-size:12px;font-weight:850;box-shadow:0 8px 26px #0008;opacity:0;transition:transform .16s ease,opacity .16s ease;pointer-events:none;white-space:nowrap}
+#surexPullRefreshStatus.visible{transform:translate(-50%,0);opacity:1}
+@media(max-width:390px){.header-actions{gap:6px}.app-refresh-button{padding:8px 9px}.refresh-button-label{display:none}.menu-toggle{padding:10px 11px}}
+</style></head><body><main class="wrap">
+<header><div class="brand"><img class="brand-logo-image" src="./assets/surexbet-header.webp.png" alt="SUREX BET INSIDER — Predict, Get Code, Win Big" width="520" height="117"></div><div class="header-actions"><span class="header-status"><i class="header-status-dot"></i> FREE PREDICTION DESK</span><button type="button" class="app-refresh-button" id="surexAppRefresh" aria-label="Refresh app" title="Refresh app"><span aria-hidden="true">↻</span><span class="refresh-button-label">REFRESH</span></button><button type="button" class="menu-toggle" id="siteMenuToggle" aria-expanded="false" aria-controls="siteMenu"><span class="menu-toggle-icon">☰</span><span>MENU</span></button><nav class="site-menu" id="siteMenu" aria-label="Main navigation" hidden>
 <div class="site-menu-top"><div><span class="site-menu-eyebrow">SUREX NAVIGATION</span><strong>Explore the game</strong></div><span class="menu-live-pill"><i></i> LIVE DESK</span></div>
 <div class="site-menu-group"><div class="site-menu-label">MATCH INTELLIGENCE</div>
 <button type="button" class="site-menu-item" data-open-section="home"><span class="menu-item-icon">⌂</span><span class="menu-item-copy"><b>Home</b><small>Your football hub</small></span><span class="menu-item-arrow">›</span></button>
@@ -1666,7 +1674,58 @@ window.addEventListener('pageshow',()=>{setTimeout(surexRestoreSavedView,120);se
 window.addEventListener('focus',()=>setTimeout(surexRestoreSavedView,180));
 document.addEventListener('resume',()=>setTimeout(surexRestoreSavedView,180));
 window.addEventListener('hashchange',()=>{const id=location.hash==='#admin-access'?'adminAccountSection':decodeURIComponent(location.hash.slice(1));if(!id||!document.getElementById(id)?.classList.contains('page-section'))showSiteSection('home',{save:false});else showSiteSection(id,{save:false});});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// SUREX app refresh: preserve the current section, fetch a fresh page, and support pull-down refresh.
+(function(){
+ const refreshButton=document.getElementById('surexAppRefresh');
+ const status=document.createElement('div');status.id='surexPullRefreshStatus';status.textContent='Release to refresh';document.body.appendChild(status);
+ let refreshing=false,startX=0,startY=0,pulling=false;
+ function refreshApp(){
+  if(refreshing)return;
+  refreshing=true;
+  try{
+   const section=document.querySelector('.page-section.active')?.id||'home';
+   localStorage.setItem('surex_current_section',section);
+   localStorage.setItem('surex_scroll_'+section,'0');
+  }catch(e){}
+  if(refreshButton){refreshButton.disabled=true;refreshButton.classList.add('is-refreshing');refreshButton.querySelector('.refresh-button-label').textContent='UPDATING';}
+  status.textContent='Refreshing SUREX BET INSIDER…';status.classList.add('visible');
+  const next=new URL(window.location.href);next.searchParams.set('sx_refresh',String(Date.now()));
+  window.location.replace(next.toString());
+ }
+ refreshButton?.addEventListener('click',refreshApp);
+ function atTop(){return (window.scrollY||document.documentElement.scrollTop||0)<=2;}
+ document.addEventListener('touchstart',event=>{
+  if(refreshing||event.touches.length!==1||!atTop())return;
+  if(event.target.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
+  startX=event.touches[0].clientX;startY=event.touches[0].clientY;pulling=true;
+ },{passive:true});
+ document.addEventListener('touchmove',event=>{
+  if(!pulling||refreshing||event.touches.length!==1)return;
+  const dx=event.touches[0].clientX-startX,dy=event.touches[0].clientY-startY;
+  if(Math.abs(dx)>Math.abs(dy)||dy<0){pulling=false;status.classList.remove('visible');return;}
+  if(atTop()&&dy>12){if(dy>12)event.preventDefault();status.textContent=dy>88?'Release to refresh':'Pull down to refresh';status.classList.add('visible');}
+ },{passive:false});
+ function finishPull(event){
+  if(!pulling)return;
+  const touch=event.changedTouches?.[0],distance=touch?touch.clientY-startY:0;
+  pulling=false;
+  if(distance>=88&&atTop())refreshApp();else status.classList.remove('visible');
+ }
+ document.addEventListener('touchend',finishPull,{passive:true});
+ document.addEventListener('touchcancel',()=>{pulling=false;status.classList.remove('visible')},{passive:true});
+ if('serviceWorker'in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(!hadController)return;
+   try{if(sessionStorage.getItem('surex_sw_update_reload')==='1')return;sessionStorage.setItem('surex_sw_update_reload','1')}catch(e){}
+   window.location.reload();
+  });
+  setTimeout(()=>{try{sessionStorage.removeItem('surex_sw_update_reload')}catch(e){}},5000);
+ }
+})();
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=180',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 </script>
 <script>
 (function(){
