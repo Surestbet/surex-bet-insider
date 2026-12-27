@@ -15,7 +15,7 @@ This downloads completed and scheduled match JSON files from OpenFootball into `
 Default leagues: English Premier League and Championship, Spanish La Liga, German Bundesliga, Italian Serie A and French Ligue 1. You can choose other league codes:
 
 ```bash
-python research/poisson_backtest.py --download --seasons 2021-22,2022-23,2023-24,2024-25 --leagues eng.1,eng.2,esp.1
+python research/poisson_backtest.py --download --seasons 2021-22,2022-23,2023-24,2024-25 --leagues en.1,en.2,es.1
 ```
 
 ## 2. Add other flat files
