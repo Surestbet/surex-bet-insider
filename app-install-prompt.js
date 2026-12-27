@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const APK_URL='https://github.com/Surestbet/surex-bet-insider/releases/download/android-v1.0.0/app-debug.apk';
+  const APK_URL='https://github.com/Surestbet/surex-bet-insider/releases/download/android-v1.1.1/app-debug.apk';
   const userAgent=navigator.userAgent||'';
   const isAndroid=/Android/i.test(userAgent);
   const isInstalled=()=>/SurexBetInsiderApp\//i.test(userAgent)||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
