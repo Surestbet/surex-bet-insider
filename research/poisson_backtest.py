@@ -26,10 +26,12 @@ def fetch_openfootball(seasons, leagues):
 
 def read_openfootball(path):
     payload = json.loads(path.read_text(encoding="utf-8"))
-    league = payload.get("name", path.stem)
+    # Use the stable competition file code (e.g. en.1) across seasons.
+    league = path.stem
     rows = []
     for m in payload.get("matches", []):
-        score = (m.get("score") or {}).get("ft")
+        raw_score = m.get("score")
+        score = raw_score.get("ft") if isinstance(raw_score, dict) else raw_score if isinstance(raw_score, list) else None
         if not isinstance(score, list) or len(score) != 2:
             continue
         try:
