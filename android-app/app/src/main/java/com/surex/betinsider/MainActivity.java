@@ -1,10 +1,13 @@
 package com.surex.betinsider;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
@@ -19,6 +22,8 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+
 public class MainActivity extends Activity {
     private static final String START_URL = "https://surestbet.github.io/surex-bet-insider/";
     private WebView webView;
@@ -27,6 +32,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createNotificationChannel();
+        requestNotificationPermission();
 
         FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
@@ -113,11 +120,43 @@ public class MainActivity extends Activity {
             }
         });
 
+        FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> SurexFirebaseMessagingService.registerToken(getApplicationContext(), token));
+
         if (savedInstanceState == null) {
-            webView.loadUrl(START_URL);
+            String notificationPath = getNotificationPath(getIntent());
+            webView.loadUrl(notificationPath == null ? START_URL : notificationPath);
         } else {
             webView.restoreState(savedInstanceState);
         }
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            SurexFirebaseMessagingService.createChannel(this);
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
+        }
+    }
+
+    private String getNotificationPath(Intent intent) {
+        if (intent == null) return null;
+        String path = intent.getStringExtra("url");
+        if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("://")) return null;
+        return "https://surestbet.github.io" + path;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String notificationUrl = getNotificationPath(intent);
+        if (notificationUrl != null && webView != null) webView.loadUrl(notificationUrl);
     }
 
     private int dp(int value) {
@@ -126,7 +165,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
         super.onSaveInstanceState(outState);
     }
 
