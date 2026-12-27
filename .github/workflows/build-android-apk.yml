@@ -25,6 +25,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install image processing dependency
+        run: python -m pip install --user Pillow
       - name: Prepare official header logo as Android launcher icon
         run: |
           python - <<'PY'
