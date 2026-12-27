@@ -125,15 +125,11 @@ public class MainActivity extends Activity {
         FirebaseMessaging.getInstance().getToken()
                 .addOnSuccessListener(token -> SurexFirebaseMessagingService.registerToken(getApplicationContext(), token));
 
-        if (savedInstanceState == null) {
-            String authCallbackUrl = getAuthCallbackUrl(getIntent());
-            String notificationPath = getNotificationPath(getIntent());
-            webView.loadUrl(authCallbackUrl != null ? authCallbackUrl : (notificationPath == null ? START_URL : notificationPath));
-        } else {
-            webView.restoreState(savedInstanceState);
-            String authCallbackUrl = getAuthCallbackUrl(getIntent());
-            if (authCallbackUrl != null) webView.loadUrl(authCallbackUrl);
-        }
+        // Always request the live hosted app on launch instead of restoring an old WebView page.
+        // Supabase auth and app preferences are persisted in WebView storage.
+        String authCallbackUrl = getAuthCallbackUrl(getIntent());
+        String notificationPath = getNotificationPath(getIntent());
+        webView.loadUrl(authCallbackUrl != null ? authCallbackUrl : (notificationPath == null ? START_URL : notificationPath));
     }
 
     private void createNotificationChannel() {
