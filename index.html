@@ -673,22 +673,31 @@ window.analyseSearchFixture=async function(i,targetId='searchFixtureList'){
   if(!session?.access_token)throw new Error('Please sign in to your SUREX account before requesting match analysis.');
   const season=seasonCode(new Date(fixture.date+'T12:00:00'));
   const sourceUrl=DATA_BASE+encodeURIComponent(fixture.folder||'')+'/fixtures_'+season+'.csv';
-  const response=await fetch(SUPABASE_URL+'/functions/v1/surex-search-analysis',{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/surex-poisson-analysis',{
    method:'POST',
    headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+session.access_token},
    body:JSON.stringify({homeTeam:fixture.home,awayTeam:fixture.away,competition:fixture.league||fixture.folder||'Football',country:fixture.country||'',matchDate:fixture.date,kickoffTime:/^([01]\d|2[0-3]):[0-5]\d$/.test(fixture.time||'')?fixture.time:'',fixtureFolder:fixture.folder||'',fixtureSource:'Open Matchday fixture schedule',fixtureSourceUrl:sourceUrl})
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'Match analysis could not be completed.');
-  const sources=Array.isArray(result.sources)?result.sources:[];
   const factors=Array.isArray(result.keyFactors)?result.keyFactors:[];
-  const sourceHtml=sources.length?'<div class="ai-sources"><b>VERIFIED INFORMATION SOURCES</b><br>'+sources.map(x=>'<a href="'+esc(x.uri)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||'Source')+'</a>').join('')+'</div>':'';
-  const queries=Array.isArray(result.searchQueries)&&result.searchQueries.length?'<div class="ai-search-queries">Searches used: '+result.searchQueries.map(esc).join(' · ')+'</div>':'';
-  if(result.fixtureVerified!==true||result.selection==='NO PICK'){
-   output.innerHTML='<div class="row"><b>NO PREDICTION PUBLISHED</b><span class="tag medium">NOT VERIFIED / LOW EVIDENCE</span></div><p>'+esc(result.summary||'The match could not be confirmed from reliable current sources, so no prediction was made.')+'</p>'+sourceHtml+queries;
+  const p=result.probabilities||{};
+  if(result.modelStatus!=='READY'||result.selection==='NO PICK'){
+   output.innerHTML='<div class="row"><b>NO PICK</b><span class="tag medium">INSUFFICIENT DATA</span></div><p>'+esc(result.summary||'There is not enough reliable historical data for this fixture.')+'</p><small>Model: Poisson only. No alternative prediction model was used.</small>';
   }else{
    const badge=String(result.confidence||'Low').toLowerCase();
-   output.innerHTML='<div class="row"><b>SUREX MATCH INTELLIGENCE</b><span class="tag '+(badge==='high'?'low':badge==='medium'?'medium':'high')+'">'+esc(String(result.confidence||'Low').toUpperCase())+' CONFIDENCE</span></div><h3>'+esc(fixture.home)+' vs '+esc(fixture.away)+'</h3><div class="ai-prediction">'+esc(result.selection)+'</div><div class="statline"><span>Correct-score assessment</span><b>'+esc(result.correctScore||'Not available')+'</b></div><p>'+esc(result.summary||'')+'</p>'+(factors.length?'<b>KEY FACTORS</b><ul class="ai-factors">'+factors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(result.formSummary?'<p><b>RECENT FORM</b><br>'+esc(result.formSummary)+'</p>':'')+(result.teamNews?'<p><b>TEAM NEWS</b><br>'+esc(result.teamNews)+'</p>':'')+sourceHtml+queries+'<small class="muted">Predictions are estimates, not guaranteed results. Check team news and match status before making decisions.</small>';
+   const pct=v=>Number.isFinite(Number(v))?Number(v).toFixed(1)+'%':'—';
+   const market=(label,value)=>'<div class="statline"><span>'+label+'</span><b>'+pct(value)+'</b></div>';
+   const probHtml='<div class="poisson-prob-grid">'+
+    '<div><b>1X2</b>'+market('Home win',p.homeWin)+market('Draw',p.draw)+market('Away win',p.awayWin)+'</div>'+
+    '<div><b>Goals & BTTS</b>'+market('Over 2.5',p.over25)+market('Under 2.5',p.under25)+market('BTTS Yes',p.bttsYes)+market('BTTS No',p.bttsNo)+'</div>'+
+    '<div><b>Double chance</b>'+market('1X',p.doubleChance1X)+market('X2',p.doubleChanceX2)+market('12',p.doubleChance12)+'</div></div>';
+   output.innerHTML='<div class="row"><b>SUREX POISSON ANALYSIS</b><span class="tag '+(badge==='high'?'low':badge==='medium'?'medium':'high')+'">'+esc(String(result.confidence||'Low').toUpperCase())+' CONFIDENCE</span></div>'+
+    '<h3>'+esc(fixture.home)+' vs '+esc(fixture.away)+'</h3><div class="ai-prediction">'+esc(result.selection)+'</div>'+
+    '<div class="statline"><span>Expected goals</span><b>'+esc(String(result.expectedGoals?.home??'—'))+' - '+esc(String(result.expectedGoals?.away??'—'))+'</b></div>'+
+    probHtml+'<p>'+esc(result.summary||'')+'</p>'+
+    (factors.length?'<b>STATISTICAL REASONS</b><ul class="ai-factors">'+factors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+    '<small class="muted">Calculated only with Poisson from historical full-time goals. Odds, injuries and lineups do not alter these probabilities. Probabilities are estimates, not guaranteed results.</small>';
   }
  }catch(error){output.innerHTML='<div class="notice warning">'+esc(error.message||'Something went wrong. Please try again.')+'</div>'}
  finally{if(button){button.disabled=false;button.textContent='ANALYSE THIS MATCH'}}
@@ -922,65 +931,38 @@ function dailyGoalsCandidate(f,results,h2hRows){
  return {home:f.home,away:f.away,date:f.date,time:f.time,league:f.league||'Football',eh,ea,total,homeN:home.n,awayN:away.n,homeAllN:homeAll.n,awayAllN:awayAll.n,h2hCount:h2h.length,markets,outcomeMarkets,qualified,medium,primary,reliability,score:primary.p+reliability*.05,homeForm:homeAll,awayForm:awayAll};
 }
 async function loadDailyGoalsPicks(){
- const b=$('refreshDailyGoals');b.disabled=true;b.textContent='LOADING DAILY PICKS…';
+ const b=$('refreshDailyGoals');b.disabled=true;b.textContent='LOADING POISSON PICKS…';
  const today=localDate();
- $('dailyGoalsSummary').textContent='Loading today’s saved predictions for '+today+'…';
+ $('dailyGoalsSummary').textContent='Loading today’s saved Poisson predictions for '+today+'…';
  $('dailyGoalsPicks').innerHTML='';
  try{
   const db=window.surexSupabaseClient;
   if(!db)throw Error('The secure database connection is not ready. Refresh the page and try again.');
-  const {data,error}=await db.from('gemini_daily_predictions').select('fixture_id,match_date,kickoff_at,home_team,away_team,competition,prediction,model').eq('match_date',today).order('kickoff_at',{ascending:true});
+  const {data,error}=await db.from('poisson_daily_predictions').select('fixture_id,match_date,kickoff_at,home_team,away_team,competition,prediction,model').eq('match_date',today).order('kickoff_at',{ascending:true});
   if(error)throw error;
   const rows=data||[];
   if(!rows.length){
-   $('dailyGoalsSummary').textContent='No predictions have been saved for '+today+' yet. The automatic scan runs at 5:00 AM Nigeria time. The app will not invent fixtures or display predictions that have not been generated.';
-   $('dailyGoalsPicks').innerHTML='<div class="empty">No saved predictions for today. Please check again after the daily scan, or refresh later if fixtures are published late.</div>';
+   $('dailyGoalsSummary').textContent='No Poisson predictions have been saved for '+today+' yet. The automatic scan runs at 5:00 AM Nigeria time. Only real fixtures and sufficient historical data are used.';
+   $('dailyGoalsPicks').innerHTML='<div class="empty">No saved Poisson predictions for today. Please check again after the daily scan, or refresh later if fixtures are published late.</div>';
    return;
   }
-  window.surexCorrectScoreMatches=rows.map(r=>({homeTeam:r.home_team,awayTeam:r.away_team,competition:r.competition}));
-  $('dailyGoalsSummary').innerHTML='<b>'+rows.length+' ANALYSES SAVED</b> for '+today+'. Our prediction engine makes the match selections. Only real fixtures returned by the connected fixture feed are shown. Predictions are estimates, not guarantees.';
+  $('dailyGoalsSummary').innerHTML='<b>'+rows.length+' FIXTURES PROCESSED</b> for '+today+'. Poisson alone calculates the probabilities. Matches with insufficient history are marked NO PICK.';
+  const pct=v=>Number.isFinite(Number(v))?Number(v).toFixed(1)+'%':'—';
   $('dailyGoalsPicks').innerHTML='<div class="daily-pick-grid">'+rows.map((r,i)=>{
-   const p=r.prediction||{},selection=String(p.selection||'NO PICK'),score=String(p.correctScore||'Not provided'),confidence=String(p.confidence||'Not rated'),analysis=String(p.analysis||'No analysis was returned.');
-   const noPick=selection.toUpperCase()==='NO PICK';
+   const p=r.prediction||{},selection=String(p.selection||'NO PICK'),confidence=String(p.confidence||'Low'),analysis=String(p.analysis||'No statistical analysis was returned.');
+   const noPick=selection.toUpperCase()==='NO PICK',pr=p.probabilities||{},eg=p.expectedGoals||{};
    const kick=r.kickoff_at?new Date(r.kickoff_at).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}):'Kick-off time unavailable';
-   return '<article class="weekly-pick daily-match-card"><div class="row"><span class="pill">MATCH '+(i+1)+'</span><span class="tag '+(noPick?'medium':'low')+'">'+esc(confidence.toUpperCase())+'</span></div><h3>'+esc(r.home_team)+' <span class="daily-vs">VS</span> '+esc(r.away_team)+'</h3><div class="muted">'+esc(r.competition||'Football')+' · '+esc(kick)+' WAT</div><div class="daily-best-pick"><small>MATCH RESULT</small><strong>'+esc(selection)+'</strong><b>'+esc(score)+' <small>correct score</small></b></div><details class="daily-analysis"><summary>View match analysis</summary><div class="daily-analysis-content"><p>'+esc(analysis)+'</p><small>Generated by our prediction system. This is an estimate, not a guaranteed result.</small></div></details></article>';
+   const rowsHtml=(label,value)=>'<div class="statline"><span>'+label+'</span><b>'+pct(value)+'</b></div>';
+   const probs='<div class="poisson-prob-grid"><div><b>1X2</b>'+rowsHtml('Home',pr.homeWin)+rowsHtml('Draw',pr.draw)+rowsHtml('Away',pr.awayWin)+'</div><div><b>Goals & BTTS</b>'+rowsHtml('Over 2.5',pr.over25)+rowsHtml('Under 2.5',pr.under25)+rowsHtml('BTTS Yes',pr.bttsYes)+rowsHtml('BTTS No',pr.bttsNo)+'</div><div><b>Double chance</b>'+rowsHtml('1X',pr.doubleChance1X)+rowsHtml('X2',pr.doubleChanceX2)+rowsHtml('12',pr.doubleChance12)+'</div></div>';
+   return '<article class="weekly-pick daily-match-card"><div class="row"><span class="pill">MATCH '+(i+1)+'</span><span class="tag '+(noPick?'medium':confidence.toLowerCase()==='high'?'low':'medium')+'">'+esc(confidence.toUpperCase())+'</span></div><h3>'+esc(r.home_team)+' <span class="daily-vs">VS</span> '+esc(r.away_team)+'</h3><div class="muted">'+esc(r.competition||'Football')+' · '+esc(kick)+' WAT</div><div class="daily-best-pick"><small>POISSON 1X2 SELECTION</small><strong>'+esc(selection)+'</strong><b>Expected goals: '+esc(String(eg.home??'—'))+' - '+esc(String(eg.away??'—'))+'</b></div>'+(!noPick?probs:'')+'<details class="daily-analysis"><summary>View statistical analysis</summary><div class="daily-analysis-content"><p>'+esc(analysis)+'</p>'+(Array.isArray(p.keyFactors)&&p.keyFactors.length?'<ul>'+p.keyFactors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'<small>Poisson-only calculation using historical goals. No correct-score picks. Probabilities are estimates, not guarantees.</small></div></details></article>';
   }).join('')+'</div>';
  }catch(e){
-  console.error('Gemini daily predictions load failed:',e);
-  $('dailyGoalsSummary').textContent='Saved predictions could not be loaded: '+(e.message||'Unknown database error');
-  $('dailyGoalsPicks').innerHTML='<div class="empty">Could not load today’s saved predictions. Please refresh the page.</div>';
+  console.error('Poisson daily predictions load failed:',e);
+  $('dailyGoalsSummary').textContent='Saved Poisson predictions could not be loaded: '+(e.message||'Unknown database error');
+  $('dailyGoalsPicks').innerHTML='<div class="empty">Could not load today’s Poisson predictions. Please refresh the page.</div>';
  }finally{b.disabled=false;b.textContent="REFRESH PICKS"}
 }
-$('dailyGoalsPicks').addEventListener('click',async event=>{
- const button=event.target.closest('[data-correct-score-index]');
- if(!button)return;
- const index=Number(button.dataset.correctScoreIndex),match=window.surexCorrectScoreMatches?.[index];
- const output=$('surexCorrectScoreResult-'+index);
- if(!match||!output)return;
- const original=button.textContent;
- button.disabled=true;button.textContent='AI IS REVIEWING…';output.hidden=false;output.textContent='Reviewing the available match information…';
- try{
-  if(!manualDb)throw new Error('The secure sign-in service is unavailable. Refresh the page.');
-  const sessionResult=await manualDb.auth.getSession();
-  if(sessionResult.error)throw sessionResult.error;
-  const session=sessionResult.data.session;
-  if(!session?.access_token)throw new Error('Please sign in to your SUREX account before generating an AI score.');
-  const formSummary=f=>f?('Last '+f.n+' matches: goals scored '+(f.gf===null?'n/a':Number(f.gf).toFixed(2))+' per match; goals conceded '+(f.ga===null?'n/a':Number(f.ga).toFixed(2))+' per match.'):'No form summary available.';
-  const response=await fetch(SUPABASE_URL+'/functions/v1/surex-correct-score',{
-   method:'POST',
-   headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+session.access_token},
-   body:JSON.stringify({...match,homeForm:formSummary(match.homeForm),awayForm:formSummary(match.awayForm),teamNews:'No verified lineup or injury information has been supplied.'})
-  });
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||'The AI request failed.');
-  if(result.publish!==true){
-   output.innerHTML='<b>NO SCORE PUBLISHED</b><p>'+esc(result.reason||'The scoreline did not pass the confidence screen.')+'</p>'+(result.shortlist?.length?'<small>Top shortlist: '+result.shortlist.map(x=>esc(x.score)+' ('+x.probabilityPct+'%, fair odds '+x.fairOdds+')').join(' · ')+'</small>':'');
-  }else{
-   output.innerHTML='<div class="row"><b style="color:var(--gold)">SUREX AI CORRECT SCORE</b><span class="tag '+(result.confidence==='high'?'low':result.confidence==='medium'?'medium':'high')+'">'+esc(String(result.confidence).toUpperCase())+' CONFIDENCE</span></div><div style="font-size:30px;font-weight:950;color:var(--gold);margin:8px 0">'+esc(result.pick)+'</div><div class="statline"><span>Poisson probability</span><b>'+Number(result.probabilityPct).toFixed(1)+'%</b></div><div class="statline"><span>Estimated fair odds</span><b>'+Number(result.fairOdds).toFixed(2)+'</b></div><p>'+esc(result.reasoning||'Selected from the approved shortlist.')+'</p><small>Shortlist: '+result.shortlist.map(x=>esc(x.score)+' ('+x.probabilityPct+'%, '+x.fairOdds+')').join(' · ')+'</small>';
-  }
- }catch(error){output.textContent=error.message||'Could not generate the correct-score review.'}
- finally{button.disabled=false;button.textContent=original}
-});
+
 
 let dailyLiveMatches=[],dailyLiveLastFetch=0,dailyLiveBusy=false,dailyLiveTimer=null;
 function liveTeamMatches(a,b){
