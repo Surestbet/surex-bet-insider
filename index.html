@@ -540,8 +540,8 @@ a:hover{color:#fff0bd}
 <p class="muted" style="font-size:11px;margin-top:14px">Please gamble responsibly. This dashboard records results you enter; it does not verify bookmaker transactions or guarantee future outcomes.</p>
 </section>
 <section class="card page-section admin-account-page" id="adminAccountSection"><button class="btn secondary back-home" type="button">← BACK TO HOME</button><div class="admin-account-heading"><span class="admin-private-kicker">PRIVATE OWNER AREA</span><h2>MY ADMIN ACCOUNT</h2><p class="muted">Your dedicated administrator workspace. This page is separate from public predictions and other website sections.</p></div><div class="admin-account-content" id="adminAccountPanel">
- <div class="admin-login-card"><h3>MY ADMIN ACCOUNT</h3><p class="muted">Your private administrator workspace. Only your approved account can open these controls.</p><p class="muted">Sign in with your authorised admin email. A secure sign-in link will be sent to your inbox.</p>
-  <div class="grid"><div class="field"><label for="manualAdminEmail">Admin email</label><input id="manualAdminEmail" type="email" value="christopherosaretinosifo@gmail.com" readonly autocomplete="username"></div><div class="field"><label for="manualAdminPassword">Admin password</label><input id="manualAdminPassword" type="password" placeholder="Enter your account password" autocomplete="current-password"></div></div><div style="margin-top:10px"><button class="btn" id="manualLoginBtn" type="button">LOG IN WITH PASSWORD</button></div>
+ <div class="admin-login-card"><h3>MY ADMIN ACCOUNT</h3><p class="muted">Your private administrator workspace. Only your approved account can open these controls.</p><p class="muted">Sign in with your authorised admin email and password. If you have not created a password yet, use the reset button below.</p>
+  <div class="grid"><div class="field"><label for="manualAdminEmail">Admin email</label><input id="manualAdminEmail" type="email" value="christopherosaretinosifo@gmail.com" readonly autocomplete="username"></div><div class="field"><label for="manualAdminPassword">Admin password</label><input id="manualAdminPassword" type="password" placeholder="Enter your account password" autocomplete="current-password"></div></div><div style="margin-top:10px"><button class="btn" id="manualLoginBtn" type="button">LOG IN WITH PASSWORD</button><button class="btn secondary" id="manualAdminResetBtn" type="button" style="margin-top:8px">CREATE / RESET ADMIN PASSWORD</button></div>
   <div id="manualAdminStatus" class="muted" style="margin-top:8px">Only approved administrator accounts can publish, edit or delete picks.</div><button class="btn secondary" id="manualLogoutBtn" type="button" hidden>LOG OUT</button>
  </div>
  <nav class="admin-subnav" id="adminSubnav" aria-label="Admin account pages" hidden>
@@ -1650,6 +1650,20 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch
 (function(){
  const btn=document.getElementById('manualLoginBtn');
  if(!btn)return;
+ const resetBtn=document.getElementById('manualAdminResetBtn');
+ resetBtn?.addEventListener('click',async function(){
+  const status=document.getElementById('manualAdminStatus');
+  const email=document.getElementById('manualAdminEmail')?.value?.trim();
+  if(!email){status.textContent='The administrator email is missing.';return;}
+  if(!manualDb){status.textContent='Secure password reset is unavailable. Please refresh the app.';return;}
+  resetBtn.disabled=true;status.textContent='Sending a secure password setup link…';
+  try{
+   const {error}=await manualDb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+   if(error)throw error;
+   status.textContent='Password setup link sent. Open the email for this account, tap the link, then create your new password on the page that opens. Check Spam if needed.';
+  }catch(e){status.textContent='Password reset error: '+(e.message||'Please try again later.');}
+  finally{resetBtn.disabled=false;}
+ });
  btn.addEventListener('click',async function(){
   const status=document.getElementById('manualAdminStatus');
   const email=document.getElementById('manualAdminEmail')?.value?.trim();
