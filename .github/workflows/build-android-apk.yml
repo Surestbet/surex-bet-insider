@@ -34,7 +34,7 @@ jobs:
           from pathlib import Path
           source = Image.open("assets/surexbet-header.webp.png").convert("RGBA")
           canvas = Image.new("RGBA", (512, 512), "#071326")
-          source.thumbnail((500, 334), Image.Resampling.LANCZOS)
+          source.thumbnail((300, 200), Image.Resampling.LANCZOS)
           canvas.alpha_composite(source, ((512-source.width)//2, (512-source.height)//2))
           out = Path("android-app/app/src/main/res/drawable-nodpi")
           out.mkdir(parents=True, exist_ok=True)
