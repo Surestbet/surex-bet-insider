@@ -124,10 +124,13 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(token -> SurexFirebaseMessagingService.registerToken(getApplicationContext(), token));
 
         if (savedInstanceState == null) {
+            String authCallbackUrl = getAuthCallbackUrl(getIntent());
             String notificationPath = getNotificationPath(getIntent());
-            webView.loadUrl(notificationPath == null ? START_URL : notificationPath);
+            webView.loadUrl(authCallbackUrl != null ? authCallbackUrl : (notificationPath == null ? START_URL : notificationPath));
         } else {
             webView.restoreState(savedInstanceState);
+            String authCallbackUrl = getAuthCallbackUrl(getIntent());
+            if (authCallbackUrl != null) webView.loadUrl(authCallbackUrl);
         }
     }
 
@@ -155,8 +158,21 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        String authCallbackUrl = getAuthCallbackUrl(intent);
         String notificationUrl = getNotificationPath(intent);
-        if (notificationUrl != null && webView != null) webView.loadUrl(notificationUrl);
+        if (webView != null) {
+            if (authCallbackUrl != null) webView.loadUrl(authCallbackUrl);
+            else if (notificationUrl != null) webView.loadUrl(notificationUrl);
+        }
+    }
+
+    private String getAuthCallbackUrl(Intent intent) {
+        if (intent == null || intent.getData() == null) return null;
+        Uri callback = intent.getData();
+        if (!"com.surex.betinsider".equals(callback.getScheme()) ||
+                !"login-callback".equals(callback.getHost())) return null;
+        String fragment = callback.getEncodedFragment();
+        return START_URL + "?auth_callback=1" + (fragment == null || fragment.isEmpty() ? "" : "#" + fragment);
     }
 
     private int dp(int value) {
