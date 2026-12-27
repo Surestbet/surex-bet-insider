@@ -2,6 +2,7 @@
     <application
         android:allowBackup="false"
         android:label="SUREX BET INSIDER"
+        android:icon="@drawable/ic_launcher"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
