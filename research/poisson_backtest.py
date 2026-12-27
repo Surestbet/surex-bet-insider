@@ -120,24 +120,31 @@ def brier_multiclass(p, actual):
 
 def run_backtest(matches):
     history, scored = [], []
-    for m in matches:
-        # Strict chronological walk-forward: this fixture is never in its own training data.
-        result = predict_before(m, history)
-        if result:
-            p, lh, la = result
-            actual = "home" if m["hg"] > m["ag"] else "draw" if m["hg"] == m["ag"] else "away"
-            scored.append({
-                "date": m["date"].isoformat(), "league": m["league"], "home": m["home"], "away": m["away"],
-                "lambda_home": round(lh, 3), "lambda_away": round(la, 3),
-                "p_home": round(p["home"], 4), "p_draw": round(p["draw"], 4), "p_away": round(p["away"], 4),
-                "p_over25": round(p["over25"], 4), "p_btts_yes": round(p["btts_yes"], 4),
-                "actual": actual, "actual_over25": int(m["hg"] + m["ag"] >= 3),
-                "actual_btts": int(m["hg"] > 0 and m["ag"] > 0),
-                "brier_1x2": brier_multiclass(p, actual)
-            })
-        history.append(m)
+    # Group by date so fixtures played on the same calendar day cannot leak
+    # one another's results into the training data.
+    by_date = defaultdict(list)
+    for match in matches:
+        by_date[match["date"]].append(match)
+    for match_day in sorted(by_date):
+        day_matches = by_date[match_day]
+        day_results = []
+        for m in day_matches:
+            result = predict_before(m, history)
+            if result:
+                p, lh, la = result
+                actual = "home" if m["hg"] > m["ag"] else "draw" if m["hg"] == m["ag"] else "away"
+                day_results.append({
+                    "date": m["date"].isoformat(), "league": m["league"], "home": m["home"], "away": m["away"],
+                    "lambda_home": round(lh, 3), "lambda_away": round(la, 3),
+                    "p_home": round(p["home"], 4), "p_draw": round(p["draw"], 4), "p_away": round(p["away"], 4),
+                    "p_over25": round(p["over25"], 4), "p_btts_yes": round(p["btts_yes"], 4),
+                    "actual": actual, "actual_over25": int(m["hg"] + m["ag"] >= 3),
+                    "actual_btts": int(m["hg"] > 0 and m["ag"] > 0),
+                    "brier_1x2": brier_multiclass(p, actual)
+                })
+        scored.extend(day_results)
+        history.extend(day_matches)
     return scored
-
 def main():
     parser = argparse.ArgumentParser(description="SUREX Poisson historical backtest")
     parser.add_argument("--download", action="store_true", help="Download OpenFootball flat-file JSON archives")
