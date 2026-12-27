@@ -155,7 +155,7 @@ def main():
     parser = argparse.ArgumentParser(description="SUREX Poisson historical backtest")
     parser.add_argument("--download", action="store_true", help="Download OpenFootball flat-file JSON archives")
     parser.add_argument("--seasons", default="2022-23,2023-24,2024-25,2025-26,2026-27")
-    parser.add_argument("--leagues", default="en.1,en.2,es.1,de.1,it.1,fr.1")
+    parser.add_argument("--leagues", default="en.1,en.2,en.3,en.4,es.1,es.2,de.1,de.2,it.1,it.2,fr.1,fr.2,uefa.cl,nl.1,pt.1,mx.1,tr.1")
     parser.add_argument("--data-dir", type=Path, default=DATA)
     args = parser.parse_args()
     if args.download:
