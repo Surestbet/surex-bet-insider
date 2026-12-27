@@ -541,7 +541,7 @@ a:hover{color:#fff0bd}
 </section>
 <section class="card page-section admin-account-page" id="adminAccountSection"><button class="btn secondary back-home" type="button">← BACK TO HOME</button><div class="admin-account-heading"><span class="admin-private-kicker">PRIVATE OWNER AREA</span><h2>MY ADMIN ACCOUNT</h2><p class="muted">Your dedicated administrator workspace. This page is separate from public predictions and other website sections.</p></div><div class="admin-account-content" id="adminAccountPanel">
  <div class="admin-login-card"><h3>MY ADMIN ACCOUNT</h3><p class="muted">Your private administrator workspace. Only your approved account can open these controls.</p><p class="muted">Sign in with your authorised admin email. A secure sign-in link will be sent to your inbox.</p>
-  <div class="grid"><div class="field"><label for="manualAdminEmail">Admin email</label><input id="manualAdminEmail" type="email" value="christopherosaretinosifo@gmail.com" readonly autocomplete="email"></div><div class="field" style="align-content:end"><button class="btn" id="manualLoginBtn" type="button">SEND SECURE SIGN-IN LINK</button></div></div>
+  <div class="grid"><div class="field"><label for="manualAdminEmail">Admin email</label><input id="manualAdminEmail" type="email" value="christopherosaretinosifo@gmail.com" readonly autocomplete="username"></div><div class="field"><label for="manualAdminPassword">Admin password</label><input id="manualAdminPassword" type="password" placeholder="Enter your account password" autocomplete="current-password"></div></div><div style="margin-top:10px"><button class="btn" id="manualLoginBtn" type="button">LOG IN WITH PASSWORD</button></div>
   <div id="manualAdminStatus" class="muted" style="margin-top:8px">Only approved administrator accounts can publish, edit or delete picks.</div><button class="btn secondary" id="manualLogoutBtn" type="button" hidden>LOG OUT</button>
  </div>
  <nav class="admin-subnav" id="adminSubnav" aria-label="Admin account pages" hidden>
@@ -1653,29 +1653,21 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch
  btn.addEventListener('click',async function(){
   const status=document.getElementById('manualAdminStatus');
   const email=document.getElementById('manualAdminEmail')?.value?.trim();
+  const password=document.getElementById('manualAdminPassword')?.value||'';
   if(!email){status.textContent='The administrator email is missing.';return;}
-  btn.disabled=true;btn.textContent='SENDING…';
+  if(!password){status.textContent='Please enter your admin password.';document.getElementById('manualAdminPassword')?.focus();return;}
+  btn.disabled=true;btn.textContent='SIGNING IN…';
   try{
-   let sdk=window.supabase;
-   if(!sdk?.createClient){
-    sdk=await new Promise((resolve,reject)=>{
-     const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';
-     s.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error('Authentication library did not load.'));
-     s.onerror=()=>reject(new Error('Could not load the secure sign-in service. Check your internet connection or browser extensions.'));
-     document.head.appendChild(s);
-    });
-   }
-   // Reuse the site's persistent Supabase client so the admin session is saved on this browser.
-   if(!manualDb)throw new Error('Secure sign-in is unavailable. Please refresh the website.');
-    const appSignIn=/(?:^|\s)SurexBetInsiderApp\//.test(navigator.userAgent);
-    const signInRedirect=appSignIn?'com.surex.betinsider://login-callback':location.origin+location.pathname+'#admin-access';
-    const {error}=await manualDb.auth.signInWithOtp({email,options:{emailRedirectTo:signInRedirect,shouldCreateUser:false}});
+   if(!manualDb)throw new Error('Secure sign-in is unavailable. Please refresh the app.');
+   const {data,error}=await manualDb.auth.signInWithPassword({email,password});
    if(error)throw error;
-   status.textContent='Sign-in link requested for '+email+'. Check your inbox and spam folder.';
-  }catch(e){status.textContent='Sign-in error: '+(e.message||'Please retry.');}
-  finally{btn.disabled=false;btn.textContent='SEND SECURE SIGN-IN LINK';}
+   if(!data?.session)throw new Error('Login did not create a session. Please try again.');
+   document.getElementById('manualAdminPassword').value='';
+   status.textContent='Password accepted. Checking administrator access…';
+  }catch(e){status.textContent='Sign-in error: '+(e.message||'Please check your email and password.');}
+  finally{btn.disabled=false;btn.textContent='LOG IN WITH PASSWORD';}
  });
-})();
+})();;
 </script>
 <script>
 (function(){
