@@ -25,6 +25,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Prepare official header logo as Android launcher icon
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          source = Image.open("assets/surexbet-header.webp.png").convert("RGBA")
+          canvas = Image.new("RGBA", (512, 512), "#071326")
+          source.thumbnail((500, 334), Image.Resampling.LANCZOS)
+          canvas.alpha_composite(source, ((512-source.width)//2, (512-source.height)//2))
+          out = Path("android-app/app/src/main/res/drawable-nodpi")
+          out.mkdir(parents=True, exist_ok=True)
+          canvas.save(out / "surex_header_app_icon.png", optimize=True)
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
