@@ -1667,7 +1667,9 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch
    }
    // Reuse the site's persistent Supabase client so the admin session is saved on this browser.
    if(!manualDb)throw new Error('Secure sign-in is unavailable. Please refresh the website.');
-    const appSignIn=/(?:^|\\s)SurexBetInsiderApp\\//.test(navigator.userAgent);\n    const signInRedirect=appSignIn?'com.surex.betinsider://login-callback':location.origin+location.pathname+'#admin-access';\n    const {error}=await manualDb.auth.signInWithOtp({email,options:{emailRedirectTo:signInRedirect,shouldCreateUser:false}});
+    const appSignIn=/(?:^|\s)SurexBetInsiderApp\//.test(navigator.userAgent);
+    const signInRedirect=appSignIn?'com.surex.betinsider://login-callback':location.origin+location.pathname+'#admin-access';
+    const {error}=await manualDb.auth.signInWithOtp({email,options:{emailRedirectTo:signInRedirect,shouldCreateUser:false}});
    if(error)throw error;
    status.textContent='Sign-in link requested for '+email+'. Check your inbox and spam folder.';
   }catch(e){status.textContent='Sign-in error: '+(e.message||'Please retry.');}
