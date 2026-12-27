@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
                     try {
                         new TrustedWebActivityIntentBuilder(Uri.parse(START_URL))
                             .build(session)
-                            .launchActivity(MainActivity.this, 1001);
+                            .launchActivity(MainActivity.this);
                         launched = true;
                         finish();
                         return;
