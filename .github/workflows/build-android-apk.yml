@@ -57,13 +57,13 @@ jobs:
       - name: Publish APK download for users
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.0.0
-          name: SUREX BET INSIDER Android v1.0.0
+          tag_name: android-v1.1.0
+          name: SUREX BET INSIDER Android v1.1.0
           body: |
             Install SUREX BET INSIDER on Android.
 
             Download app-debug.apk below, open it on your Android phone, and allow installation when prompted.
-            Notifications are delivered through the SUREX BET INSIDER website service worker after users enable alerts and grant notification permission.
+            Android users receive native push notifications for new free bet codes and daily picks after allowing notifications. Website browser notifications continue to work separately.
           files: android-app/app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
