@@ -59,8 +59,9 @@ def fetch_footballcharts():
 
 def read_openfootball(path):
     payload = json.loads(path.read_text(encoding="utf-8"))
-    # Use the stable competition file code (e.g. en.1) across seasons.
-    league = path.stem
+    # Filenames are <season>_<competition-code>.json; pool all seasons
+    # under the stable competition code so history does not reset each year.
+    league = path.stem.split("_", 1)[1] if "_" in path.stem else path.stem
     rows = []
     for m in payload.get("matches", []):
         raw_score = m.get("score")
