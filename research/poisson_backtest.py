@@ -1,13 +1,35 @@
 #!/usr/bin/env python3
 """Poisson-only football backtest. Uses historical goals only; no Elo, ML or odds inputs."""
 from __future__ import annotations
-import argparse, csv, json, math, urllib.request, zipfile, io
+import argparse, csv, json, math, time, urllib.request, urllib.error, zipfile, io
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "historical"
+
+def download_bytes(url, timeout=45, attempts=5):
+    """Retry transient upstream errors without retrying missing files."""
+    last_error = None
+    for attempt in range(attempts):
+        req = urllib.request.Request(url, headers={"User-Agent": "SUREX-BET-INSIDER-Poisson/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+            if attempt == attempts - 1:
+                raise
+        wait = min(20, 2 ** (attempt + 1))
+        print(f"Temporary download issue ({last_error}); retrying in {wait}s: {url}")
+        time.sleep(wait)
+    raise RuntimeError(f"Could not download {url}: {last_error}")
+
 
 def fetch_openfootball(seasons, leagues):
     out = DATA / "openfootball"
@@ -17,9 +39,7 @@ def fetch_openfootball(seasons, leagues):
             url = f"https://raw.githubusercontent.com/openfootball/football.json/master/{season}/{league}.json"
             target = out / f"{season}_{league}.json"
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "SUREX-BET-INSIDER-Poisson/1.0"})
-                with urllib.request.urlopen(req, timeout=30) as response:
-                    target.write_bytes(response.read())
+                target.write_bytes(download_bytes(url, timeout=45, attempts=4))
                 print(f"Downloaded {season}/{league}")
             except Exception as exc:
                 print(f"Skipped {season}/{league}: {exc}")
@@ -30,9 +50,7 @@ def fetch_footballcharts():
     out.mkdir(parents=True, exist_ok=True)
     target = out / "football_results.csv"
     url = "https://raw.githubusercontent.com/ddevetak/football-results-dataset/main/football_results.csv"
-    req = urllib.request.Request(url, headers={"User-Agent": "SUREX-BET-INSIDER-Poisson/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as response:
-        payload = response.read()
+    payload = download_bytes(url, timeout=60, attempts=6)
     if len(payload) < 100_000:
         raise RuntimeError("Football Charts archive was unexpectedly small; refusing to replace the local copy.")
     target.write_bytes(payload)
