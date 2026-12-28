@@ -148,9 +148,10 @@ def brier_multiclass(p, actual):
     return sum((p[k] - (1.0 if k == actual else 0.0))**2 for k in ("home","draw","away")) / 3
 
 def run_backtest(matches):
-    history, scored = [], []
+    history_by_league, scored = defaultdict(list), []
     # Group by date so fixtures played on the same calendar day cannot leak
-    # one another's results into the training data.
+    # one another's results into the training data. Keep histories partitioned
+    # by competition to avoid repeatedly scanning the full 92-league archive.
     by_date = defaultdict(list)
     for match in matches:
         by_date[match["date"]].append(match)
@@ -158,7 +159,7 @@ def run_backtest(matches):
         day_matches = by_date[match_day]
         day_results = []
         for m in day_matches:
-            result = predict_before(m, history)
+            result = predict_before(m, history_by_league[m["league"]])
             if result:
                 p, lh, la = result
                 actual = "home" if m["hg"] > m["ag"] else "draw" if m["hg"] == m["ag"] else "away"
@@ -172,7 +173,8 @@ def run_backtest(matches):
                     "brier_1x2": brier_multiclass(p, actual)
                 })
         scored.extend(day_results)
-        history.extend(day_matches)
+        for m in day_matches:
+            history_by_league[m["league"]].append(m)
     return scored
 def main():
     parser = argparse.ArgumentParser(description="SUREX Poisson historical backtest")
