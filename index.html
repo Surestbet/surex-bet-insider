@@ -651,10 +651,51 @@ async function batches(items,size,worker){let out=[];for(let i=0;i<items.length;
 async function loadAllCompetitionFixtures(date,status){let leagues=(await loadLeagueDirectory()).filter(isTopLeague);$('feedMsg').textContent='Checking '+leagues.length+' competitions for '+date+'…';let code=seasonCode(new Date(date+'T12:00:00'));let file=status==='post'?'results_':'fixtures_';let groups=await batches(leagues,10,async league=>{try{let rows=await fetchCSV(DATA_BASE+league.folder+'/'+file+code+'.csv');return rows.filter(r=>r.date===date).map(r=>({...eventFromRow(r,status==='post'?'post':'pre'),folder:league.folder,league:league.name,country:league.country}))}catch(e){return []}});let events=groups.flat();if(status==='all'){let finished=await batches(leagues,10,async league=>{try{let rows=await fetchCSV(DATA_BASE+league.folder+'/results_'+code+'.csv');return rows.filter(r=>r.date===date).map(r=>({...eventFromRow(r,'post'),folder:league.folder,league:league.name,country:league.country}))}catch(e){return []}});let seen=new Set(events.map(e=>e.folder+'|'+norm(e.home)+'|'+norm(e.away)));events.push(...finished.flat().filter(e=>!seen.has(e.folder+'|'+norm(e.home)+'|'+norm(e.away))))}return events.sort((a,b)=>(a.time||'').localeCompare(b.time||'')||a.league.localeCompare(b.league))}
 
 function eventFromRow(r,status){return {home:r.home,away:r.away,date:r.date,time:r.time||'',status,score:r.ft_home!==''?r.ft_home+' - '+r.ft_away:'',raw:r}}
-async function searchAllFutureMatches(){const queryText=$('matchSearch').value.trim(),q=norm(queryText);if(!q){$('searchInfo').textContent='Please enter a team name, competition or country to search.';$('searchFixtureList').innerHTML='';return}const b=$('searchFuture');b.disabled=true;b.textContent='SEARCHING ALL COMPETITIONS…';$('searchInfo').textContent='Searching the free future fixture schedules across all listed competitions. This may take a little while…';$('searchFixtureList').innerHTML='<div class="empty">Checking available future fixture schedules…</div>';try{const leagues=await loadLeagueDirectory(),today=localDate(),code=seasonCode(new Date(today+'T12:00:00'));let failed=0;const groups=await batches(leagues,12,async league=>{try{const rows=await fetchCSV(DATA_BASE+league.folder+'/fixtures_'+code+'.csv');return rows.filter(r=>r.date>=today&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name,country:league.country}))}catch(e){failed++;return []}});let all=groups.flat(),seen=new Set();all=all.filter(e=>{const k=e.folder+'|'+e.date+'|'+norm(e.home)+'|'+norm(e.away);if(seen.has(k))return false;seen.add(k);return true});if(!all.length&&failed===leagues.length)throw Error('The free fixture schedule provider could not be reached for any competition. Please check your internet connection or try again shortly.');allFixtureEvents=all;const matches=all.filter(e=>[e.home,e.away,e.league,e.country,e.folder].some(v=>norm(v).includes(q)));$('searchInfo').textContent=matches.length+' upcoming match(es) match “'+queryText+'”. '+all.length+' future fixture(s) checked across '+leagues.length+' competitions.'+(failed?(' Some competition schedules were unavailable ('+failed+').'):'');renderFixtures(matches,'searchFixtureList');if(!matches.length)$('searchFixtureList').innerHTML='<div class="empty">No upcoming fixture matching “'+esc(queryText)+'” was found in the available schedules. Try another team, league or country, or check again later.</div>'}catch(e){$('searchInfo').textContent='Search could not be completed: '+(e.message||'Unknown fixture provider error');$('searchFixtureList').innerHTML='<div class="empty">The upcoming-match search failed. '+esc(e.message||'Please try again.')+'</div>'}finally{b.disabled=false;b.textContent='SEARCH ALL UPCOMING MATCHES'}}
-$('searchFuture').addEventListener('click',searchAllFutureMatches);
+async function searchAllFutureMatches(){
+ const input=$('matchSearch'),queryText=input.value.trim(),q=norm(queryText);
+ const generation=(window.__surexUpcomingSearchGeneration=(window.__surexUpcomingSearchGeneration||0)+1);
+ const b=$('searchFuture');
+ if(!q){$('searchInfo').textContent='Please enter a team name, competition or country to search.';$('searchFixtureList').innerHTML='';return}
+ b.disabled=true;b.textContent='SEARCHING…';
+ $('searchInfo').textContent='Searching upcoming fixtures. Previously checked schedules are reused to reduce loading time.';
+ $('searchFixtureList').innerHTML='<div class="empty">Checking available future fixture schedules…</div>';
+ try{
+  const leagues=await loadLeagueDirectory(),today=localDate(),code=seasonCode(new Date(today+'T12:00:00'));
+  if(generation!==window.__surexUpcomingSearchGeneration)return;
+  let failed=0;
+  const cache=window.__surexUpcomingFixtureCache||(window.__surexUpcomingFixtureCache=new Map());
+  const groups=await batches(leagues,12,async league=>{
+   const key=league.folder+'|'+code;
+   try{
+    let task=cache.get(key);
+    if(!task){
+     task=fetchCSV(DATA_BASE+league.folder+'/fixtures_'+code+'.csv');
+     cache.set(key,task);
+     task.catch(()=>{if(cache.get(key)===task)cache.delete(key)});
+    }
+    const rows=await task;
+    return rows.filter(r=>r.date>=today&&r.home&&r.away).map(r=>({...eventFromRow(r,'pre'),folder:league.folder,league:league.name,country:league.country}));
+   }catch(e){failed++;return []}
+  });
+  if(generation!==window.__surexUpcomingSearchGeneration||norm(input.value)!==q)return;
+  let all=groups.flat(),seen=new Set();
+  all=all.filter(e=>{const k=e.folder+'|'+e.date+'|'+norm(e.home)+'|'+norm(e.away);if(seen.has(k))return false;seen.add(k);return true});
+  if(!all.length&&failed===leagues.length)throw Error('The free fixture schedule provider could not be reached for any competition. Please check your internet connection or try again shortly.');
+  allFixtureEvents=all;
+  const matches=all.filter(e=>[e.home,e.away,e.league,e.country,e.folder].some(v=>norm(v).includes(q)));
+  const shown=matches.slice(0,120);
+  $('searchInfo').textContent=matches.length+' upcoming match(es) match “'+queryText+'”. '+all.length+' future fixture(s) checked across '+leagues.length+' competitions.'+(matches.length>120?' Showing the first 120 to keep the app responsive.':'')+(failed?(' Some competition schedules were unavailable ('+failed+').'):'');
+  renderFixtures(shown,'searchFixtureList');
+  if(!matches.length)$('searchFixtureList').innerHTML='<div class="empty">No upcoming fixture matching “'+esc(queryText)+'” was found in the available schedules. Try another team, league or country, or check again later.</div>';
+ }catch(e){
+  if(generation===window.__surexUpcomingSearchGeneration){$('searchInfo').textContent='Search could not be completed: '+(e.message||'Unknown fixture provider error');$('searchFixtureList').innerHTML='<div class="empty">The upcoming-match search failed. '+esc(e.message||'Please try again.')+'</div>'}
+ }finally{
+  if(generation===window.__surexUpcomingSearchGeneration){b.disabled=false;b.textContent='SEARCH ALL UPCOMING MATCHES'}
+ }
+}
+$('searchFuture').addEventListener('click',searchAllFutureMatches);('click',searchAllFutureMatches);
 $('matchSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchAllFutureMatches()});
-function applyFixtureSearch(){let q=norm($('matchSearch').value);let matches=q?allFixtureEvents.filter(e=>[e.home,e.away,e.league,e.country,e.folder].some(v=>norm(v).includes(q))):allFixtureEvents;$('searchInfo').textContent=q?(matches.length+' of '+allFixtureEvents.length+' loaded match(es) match “'+$('matchSearch').value.trim()+'”.'):('Showing all '+allFixtureEvents.length+' loaded match(es). Search covers team names, competitions and countries.');renderFixtures(matches,'searchFixtureList')}
+function applyFixtureSearch(){const raw=$('matchSearch').value.trim(),q=norm(raw);if(!q){window.__surexUpcomingSearchGeneration=(window.__surexUpcomingSearchGeneration||0)+1;$('searchInfo').textContent='Search cleared. Enter a team, league or country to search upcoming matches.';$('searchFixtureList').innerHTML='';const b=$('searchFuture');if(b){b.disabled=false;b.textContent='SEARCH ALL UPCOMING MATCHES'}return}const matches=allFixtureEvents.filter(e=>[e.home,e.away,e.league,e.country,e.folder].some(v=>norm(v).includes(q)));$('searchInfo').textContent=matches.length+' of '+allFixtureEvents.length+' loaded match(es) match “'+raw+'”.';renderFixtures(matches.slice(0,120),'searchFixtureList')}
 $('matchSearch').addEventListener('input',applyFixtureSearch);
 function validFixtureScore(value){return typeof value==='string'&&/^\d+\s*[-:]\s*\d+$/.test(value.trim())}function renderFixtures(events,targetId='fixtureList'){let sorted=[...events].sort((a,b)=>(kickoffDate(a.date,a.time)?.getTime()??Infinity)-(kickoffDate(b.date,b.time)?.getTime()??Infinity)||String(a.league||'').localeCompare(String(b.league||'')));currentEvents=sorted;window.surexFixtureLists=window.surexFixtureLists||{};window.surexFixtureLists[targetId]=sorted;$(targetId).innerHTML=sorted.length?sorted.map((e,i)=>'<div class="fixture"><div class="row"><span class="pill">'+fixtureStatus(e)+'</span><small>'+esc(e.league||e.folder||'Football')+' · '+esc(e.country||'')+'</small><small>'+esc(dateLabel(e.date,e.time))+'</small></div><div class="teams team-pair">'+teamBadgeHTML(e.home)+' <span class="daily-vs">VS</span> '+teamBadgeHTML(e.away)+'</div><small>'+(validFixtureScore(e.score)?'Full time: '+esc(e.score):fixtureStatus(e).startsWith('KICK-OFF')?'Kick-off time has passed; result is not yet in this feed.':'Scheduled match')+'</small><br><button class="btn secondary" onclick="analyseSearchFixture('+i+',\''+targetId+'\')">ANALYSE THIS MATCH</button><div class="search-ai-result" id="searchAiResult_'+targetId.replace(/[^a-zA-Z0-9_-]/g,'')+'_'+i+'" hidden></div></div>').join(''):'<div class="empty">No matches found across the available competitions for this date. Try a different date.</div>'}
 window.chooseFixture=function(i,targetId='fixtureList'){selectedFixture=(window.surexFixtureLists?.[targetId]||currentEvents)[i];if(!selectedFixture)return;if(selectedFixture.folder){$('league').value=selectedFixture.folder+'|';loadedFolder='';loadedRows=[];}$('teamA').value=selectedFixture.home;$('teamB').value=selectedFixture.away;showSiteSection('selectMatchesSection');$('result').innerHTML='<div class="notice">Selected: <b>'+esc(selectedFixture.home)+' vs '+esc(selectedFixture.away)+'</b>. Loading the match analysis automatically…</div>';runAnalysis()};
