@@ -682,7 +682,11 @@ window.analyseSearchFixture=async function(i,targetId='searchFixtureList'){
   const factors=Array.isArray(result.keyFactors)?result.keyFactors:[];
   const p=result.probabilities||{};
   if(result.modelStatus!=='READY'||result.selection==='NO PICK'){
-   output.innerHTML='<div class="row"><b>NO PICK</b><span class="tag medium">INSUFFICIENT DATA</span></div><p>'+esc(result.summary||'There is not enough reliable historical data for this fixture.')+'</p><small>Model: Poisson only. No alternative prediction model was used.</small><small class="muted">Historical data: <a href="https://github.com/ddevetak/football-results-dataset" target="_blank" rel="noopener">Football Charts</a> (Data by football-charts.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) where available; <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener">OpenFootball</a> also used.</small>';
+   const limitedProbabilities=result.probabilities||{};
+   const limitedPct=v=>Number.isFinite(Number(v))?Number(v).toFixed(1)+'%':'—';
+   const limitedGoalMarkets=Number.isFinite(Number(limitedProbabilities.over15))
+    ?'<div class="poisson-prob-grid"><div><b>Available goal-market estimates</b><div class="statline"><span>Over 1.5 (limited-data estimate)</span><b>'+limitedPct(limitedProbabilities.over15)+'</b></div><div class="statline"><span>Under 1.5</span><b>'+limitedPct(limitedProbabilities.under15)+'</b></div><small class="muted">These goal probabilities use the league scoring baseline and available venue history. They are not a confirmed 1X2 pick.</small></div></div>':'';
+   output.innerHTML='<div class="row"><b>NO 1X2 PICK</b><span class="tag medium">LIMITED DATA</span></div><p>'+esc(result.summary||'There is not enough reliable historical data for a 1X2 prediction.')+'</p>'+limitedGoalMarkets+'<small>Model: Poisson only. No alternative prediction model was used.</small><small class="muted">Historical data: <a href="https://github.com/ddevetak/football-results-dataset" target="_blank" rel="noopener">Football Charts</a> (Data by football-charts.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) where available; <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener">OpenFootball</a> also used.</small>';
   }else{
    const badge=String(result.confidence||'Low').toLowerCase();
    const pct=v=>Number.isFinite(Number(v))?Number(v).toFixed(1)+'%':'—';
