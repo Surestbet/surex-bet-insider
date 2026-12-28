@@ -682,7 +682,7 @@ window.analyseSearchFixture=async function(i,targetId='searchFixtureList'){
   const factors=Array.isArray(result.keyFactors)?result.keyFactors:[];
   const p=result.probabilities||{};
   if(result.modelStatus!=='READY'||result.selection==='NO PICK'){
-   output.innerHTML='<div class="row"><b>NO PICK</b><span class="tag medium">INSUFFICIENT DATA</span></div><p>'+esc(result.summary||'There is not enough reliable historical data for this fixture.')+'</p><small>Model: Poisson only. No alternative prediction model was used.</small>';
+   output.innerHTML='<div class="row"><b>NO PICK</b><span class="tag medium">INSUFFICIENT DATA</span></div><p>'+esc(result.summary||'There is not enough reliable historical data for this fixture.')+'</p><small>Model: Poisson only. No alternative prediction model was used.</small><small class="muted">Historical data: <a href="https://github.com/ddevetak/football-results-dataset" target="_blank" rel="noopener">Football Charts</a> (Data by football-charts.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) where available; <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener">OpenFootball</a> also used.</small>';
   }else{
    const badge=String(result.confidence||'Low').toLowerCase();
    const pct=v=>Number.isFinite(Number(v))?Number(v).toFixed(1)+'%':'—';
@@ -696,7 +696,8 @@ window.analyseSearchFixture=async function(i,targetId='searchFixtureList'){
     '<div class="statline"><span>Expected goals</span><b>'+esc(String(result.expectedGoals?.home??'—'))+' - '+esc(String(result.expectedGoals?.away??'—'))+'</b></div>'+
     probHtml+'<p>'+esc(result.summary||'')+'</p>'+
     (factors.length?'<b>STATISTICAL REASONS</b><ul class="ai-factors">'+factors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
-    '<small class="muted">Calculated only with Poisson from historical full-time goals. Odds, injuries and lineups do not alter these probabilities. Probabilities are estimates, not guaranteed results.</small>';
+    '<small class="muted">Calculated only with Poisson from historical full-time goals. Odds, injuries and lineups do not alter these probabilities. Probabilities are estimates, not guaranteed results.</small>'+
+    '<small class="muted">Historical data: <a href="https://github.com/ddevetak/football-results-dataset" target="_blank" rel="noopener">Football Charts</a> (Data by football-charts.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) where available; <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener">OpenFootball</a> also used.</small>';
   }
  }catch(error){output.innerHTML='<div class="notice warning">'+esc(error.message||'Something went wrong. Please try again.')+'</div>'}
  finally{if(button){button.disabled=false;button.textContent='ANALYSE THIS MATCH'}}
