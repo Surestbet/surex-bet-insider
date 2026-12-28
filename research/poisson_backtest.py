@@ -8,6 +8,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "historical"
+CHARTS_TO_OPENFOOTBALL = {
+    "premier": "en.1", "cha": "en.2", "eng1": "en.3", "eng2": "en.4",
+    "spain1": "es.1", "spain2": "es.2", "germany1": "de.1", "germany2": "de.2",
+    "italy1": "it.1", "italy2": "it.2", "france1": "fr.1", "france2": "fr.2",
+    "holland1": "nl.1", "portugal1": "pt.1", "turkey1": "tr.1",
+}
 
 def download_bytes(url, timeout=45, attempts=5):
     """Retry transient upstream errors without retrying missing files."""
@@ -92,6 +98,7 @@ def read_csv_file(path):
                     hg = int(r["home_goals"])
                     ag = int(r["away_goals"])
                     league = (r.get("league") or path.stem).strip()
+                    league = CHARTS_TO_OPENFOOTBALL.get(league, league)
                 else:
                     d = date.fromisoformat(r.get("Date", r.get("date", ""))[:10])
                     home = (r.get("HomeTeam") or r.get("home") or "").strip()
@@ -105,6 +112,10 @@ def read_csv_file(path):
                 continue
     return rows
 
+def norm_team(value):
+    return "".join(ch.lower() for ch in value if ch.isalnum())
+
+
 def load_matches(folder):
     matches = []
     for p in sorted(folder.rglob("*")):
@@ -114,7 +125,12 @@ def load_matches(folder):
         elif p.suffix.lower() == ".csv":
             try: matches.extend(read_csv_file(p))
             except OSError: pass
-    return sorted(matches, key=lambda x: x["date"])
+    # Merge overlapping source rows once by competition/date/home/away.
+    unique = {}
+    for match in matches:
+        key = (match["league"], match["date"], norm_team(match["home"]), norm_team(match["away"]))
+        unique.setdefault(key, match)
+    return sorted(unique.values(), key=lambda x: x["date"])
 
 def poisson_pmf(k, lam):
     return math.exp(-lam) * (lam ** k) / math.factorial(k)
