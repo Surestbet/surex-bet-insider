@@ -24,6 +24,21 @@ def fetch_openfootball(seasons, leagues):
             except Exception as exc:
                 print(f"Skipped {season}/{league}: {exc}")
 
+def fetch_footballcharts():
+    """Download the openly licensed 92-league Football Charts results archive."""
+    out = DATA / "footballcharts"
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / "football_results.csv"
+    url = "https://raw.githubusercontent.com/ddevetak/football-results-dataset/main/football_results.csv"
+    req = urllib.request.Request(url, headers={"User-Agent": "SUREX-BET-INSIDER-Poisson/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        payload = response.read()
+    if len(payload) < 100_000:
+        raise RuntimeError("Football Charts archive was unexpectedly small; refusing to replace the local copy.")
+    target.write_bytes(payload)
+    print(f"Downloaded Football Charts 92-league archive ({len(payload):,} bytes)")
+
+
 def read_openfootball(path):
     payload = json.loads(path.read_text(encoding="utf-8"))
     # Use the stable competition file code (e.g. en.1) across seasons.
@@ -50,13 +65,21 @@ def read_csv_file(path):
         reader = csv.DictReader(f)
         for r in reader:
             try:
-                # Supports common football-data.co.uk columns and normalized CSV columns.
-                d = date.fromisoformat(r.get("Date", r.get("date", ""))[:10])
-                home = (r.get("HomeTeam") or r.get("home") or "").strip()
-                away = (r.get("AwayTeam") or r.get("away") or "").strip()
-                hg = int(r.get("FTHG", r.get("home_goals", "")))
-                ag = int(r.get("FTAG", r.get("away_goals", "")))
-                league = (r.get("Div") or r.get("league") or path.stem).strip()
+                # Football Charts schema (CC BY 4.0), football-data schema, or normalized CSV.
+                if r.get("match_date") and r.get("home_team") and r.get("away_team"):
+                    d = date.fromisoformat(r["match_date"][:10])
+                    home = r["home_team"].strip()
+                    away = r["away_team"].strip()
+                    hg = int(r["home_goals"])
+                    ag = int(r["away_goals"])
+                    league = (r.get("league") or path.stem).strip()
+                else:
+                    d = date.fromisoformat(r.get("Date", r.get("date", ""))[:10])
+                    home = (r.get("HomeTeam") or r.get("home") or "").strip()
+                    away = (r.get("AwayTeam") or r.get("away") or "").strip()
+                    hg = int(r.get("FTHG", r.get("home_goals", "")))
+                    ag = int(r.get("FTAG", r.get("away_goals", "")))
+                    league = (r.get("Div") or r.get("league") or path.stem).strip()
                 if home and away and hg >= 0 and ag >= 0:
                     rows.append({"date": d, "league": league, "home": home, "away": away, "hg": hg, "ag": ag})
             except (ValueError, TypeError):
@@ -160,6 +183,7 @@ def main():
     args = parser.parse_args()
     if args.download:
         fetch_openfootball(args.seasons.split(","), args.leagues.split(","))
+        fetch_footballcharts()
     matches = load_matches(args.data_dir)
     if not matches:
         raise SystemExit(f"No completed matches found in {args.data_dir}. Download data or add CSV/JSON files.")
@@ -172,6 +196,7 @@ def main():
             writer.writeheader(); writer.writerows(results)
         avg = sum(x["brier_1x2"] for x in results) / len(results)
         print(f"Matches loaded: {len(matches)} | Predictions backtested: {len(results)}")
+        print(f"Distinct competitions in history: {len({x['league'] for x in matches})}")
         print(f"Mean 1X2 Brier score: {avg:.5f} (lower is better)")
         print(f"Report: {out}")
     else:
