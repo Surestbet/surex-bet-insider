@@ -693,7 +693,7 @@ async function searchAllFutureMatches(){
   if(generation===window.__surexUpcomingSearchGeneration){b.disabled=false;b.textContent='SEARCH ALL UPCOMING MATCHES'}
  }
 }
-$('searchFuture').addEventListener('click',searchAllFutureMatches);('click',searchAllFutureMatches);
+$('searchFuture').addEventListener('click',searchAllFutureMatches);
 $('matchSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchAllFutureMatches()});
 function applyFixtureSearch(){const raw=$('matchSearch').value.trim(),q=norm(raw);if(!q){window.__surexUpcomingSearchGeneration=(window.__surexUpcomingSearchGeneration||0)+1;$('searchInfo').textContent='Search cleared. Enter a team, league or country to search upcoming matches.';$('searchFixtureList').innerHTML='';const b=$('searchFuture');if(b){b.disabled=false;b.textContent='SEARCH ALL UPCOMING MATCHES'}return}const matches=allFixtureEvents.filter(e=>[e.home,e.away,e.league,e.country,e.folder].some(v=>norm(v).includes(q)));$('searchInfo').textContent=matches.length+' of '+allFixtureEvents.length+' loaded match(es) match “'+raw+'”.';renderFixtures(matches.slice(0,120),'searchFixtureList')}
 $('matchSearch').addEventListener('input',applyFixtureSearch);
