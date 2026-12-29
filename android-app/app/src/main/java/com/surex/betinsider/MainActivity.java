@@ -29,6 +29,7 @@ import java.net.URL;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 
+// SUREXBET native FCM bridge
 public class MainActivity extends Activity {
     private static final String START_URL = "https://surestbet.github.io/surex-bet-insider/";
     private WebView webView;
