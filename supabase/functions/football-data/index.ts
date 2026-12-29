@@ -21,6 +21,7 @@ function asArray(value: any): any[] {
   if (Array.isArray(value?.response)) return value.response;
   if (Array.isArray(value?.data)) return value.data;
   if (Array.isArray(value?.data?.data)) return value.data.data;
+  if (value && typeof value === "object" && (value.id || value.fixture || value.teams || value.homeTeam)) return [value];
   return [];
 }
 function fixtureMatch(m: any, home: string, away: string): boolean {
@@ -77,11 +78,11 @@ async function getJson(url: string, headers: Record<string, string> = {}) {
 function statusText(action: string) {
   return action === "live" ? "live fixtures" : "fixtures for the requested date";
 }
-async function getProviderData(action: string, date: string) {
+async function getProviderData(action: string, date: string, incoming: URL) {
   const providers: any[] = [];
   const add = (name: string, state: string, count = 0, detail = "") => providers.push({ name, state, count, detail });
-  const exactHome = new URLSearchParams(globalThis.__surexIncoming?.search || "").get("home") || "";
-  const exactAway = new URLSearchParams(globalThis.__surexIncoming?.search || "").get("away") || "";
+  const exactHome = incoming.searchParams.get("home") || "";
+  const exactAway = incoming.searchParams.get("away") || "";
   const hasExact = !!(exactHome && exactAway);
   const isMatch = (rows: any[]) => !hasExact || rows.some(row => fixtureMatch(row, exactHome, exactAway));
 
@@ -93,7 +94,8 @@ async function getProviderData(action: string, date: string) {
       if (!goalKey) return [];
       const path = action === "live" ? "/fixtures/live" : "/fixtures/date/" + date;
       const body = await getJson(GOAL_BASE + path, { Authorization: "Bearer " + goalKey });
-      return asArray(body?.data).length ? asArray(body.data) : asArray(body);
+      const rows = asArray(body?.data).length ? asArray(body.data) : asArray(body);
+      return rows.map((row: any) => ({ ...row, source: "GOAL API" }));
     },
   });
 
@@ -125,7 +127,7 @@ async function getProviderData(action: string, date: string) {
     run: async () => {
       if (!footballDataKey) return [];
       const url = action === "live"
-        ? "https://api.football-data.org/v4/matches?status=IN_PLAY"
+        ? "https://api.football-data.org/v4/matches?status=IN_PLAY,PAUSED"
         : "https://api.football-data.org/v4/matches?dateFrom=" + date + "&dateTo=" + date;
       const body = await getJson(url, { "X-Auth-Token": footballDataKey });
       return asArray(body?.matches).map(mapFootballData);
@@ -167,13 +169,12 @@ Deno.serve(async (req: Request) => {
   if (["live", "date"].includes(action)) {
     if (action === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: "Invalid date. Use YYYY-MM-DD." }, { status: 400, headers });
     // Pass the request search string into the provider selector without exposing credentials.
-    (globalThis as any).__surexIncoming = incoming;
     try {
-      const result = await getProviderData(action, date);
+      const result = await getProviderData(action, date, incoming);
       const maxAge = action === "live" ? 25 : 90;
       return Response.json(result, { status: 200, headers: { ...headers, "Cache-Control": "public, max-age=" + maxAge } });
     } finally {
-      delete (globalThis as any).__surexIncoming;
+      // No shared request state is retained between invocations.
     }
   }
 
