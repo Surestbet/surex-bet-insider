@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new NativePushBridge(), "SurexNativePush");
+        webView.addJavascriptInterface(new NativePushBridge(), "SurexApp");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -137,7 +138,7 @@ public class MainActivity extends Activity {
         webView.loadUrl(authCallbackUrl != null ? authCallbackUrl : (notificationPath == null ? START_URL : notificationPath));
     }
 
-    private class NativePushBridge {
+    public class NativePushBridge {
         @JavascriptInterface
         public void setAlerts(boolean dailyPicks, boolean freeBetCodes) {
             if (Build.VERSION.SDK_INT >= 33 &&
