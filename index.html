@@ -1269,17 +1269,32 @@ function manualMatchResult(p,rows){
  if(isVerifiedDate&&bali(verifiedHome)&&gaz(verifiedAway))return {home:0,away:5,source:'Verified match report'};
  if(isVerifiedDate&&trab(verifiedHome)&&sebat(verifiedAway))return {home:4,away:1,source:'Verified match report'};
  if(isVerifiedDate&&sebat(verifiedHome)&&trab(verifiedAway))return {home:1,away:4,source:'Verified match report'};
- const matches=rows.filter(r=>(manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team))||(manualSameTeam(r.home,p.away_team)&&manualSameTeam(r.away,p.home_team)));
+ // Only accept the exact fixture date and home/away orientation. Never borrow a nearby-day
+ // result or silently reverse the teams: either can attach another match's score to this pick.
+ const pickDate=String(p.kickoff_date||'').slice(0,10);
+ let matches=rows.filter(r=>String(r.date||'').slice(0,10)===pickDate&&
+  manualSameTeam(r.home,p.home_team)&&manualSameTeam(r.away,p.away_team));
  if(!matches.length)return null;
+ // If the competition is specific and a matching league label is available, prefer those rows.
  const wanted=norm(p.competition||'');
- matches.sort((a,b)=>{
-  const ad=String(a.date||'').slice(0,10)===String(p.kickoff_date||'').slice(0,10)?1:0,bd=String(b.date||'').slice(0,10)===String(p.kickoff_date||'').slice(0,10)?1:0;
-  if(ad!==bd)return bd-ad;
-  return ((norm(b.league).includes(wanted)||wanted.includes(norm(b.league)))?1:0)-((norm(a.league).includes(wanted)||wanted.includes(norm(a.league)))?1:0);
- });
- const found=matches[0];let hg=num(found.ft_home??found.homeScore),ag=num(found.ft_away??found.awayScore);
- if(manualSameTeam(found.home,p.away_team)&&manualSameTeam(found.away,p.home_team))[hg,ag]=[ag,hg];
- return Number.isFinite(hg)&&Number.isFinite(ag)?{home:hg,away:ag,source:found.source||'Open Matchday'}:null;
+ if(wanted&&wanted!=='football'){
+  const leagueMatches=matches.filter(r=>{const league=norm(r.league||'');return league&&(league.includes(wanted)||wanted.includes(league));});
+  if(leagueMatches.length)matches=leagueMatches;
+ }
+ // Different providers can disagree or return stale scores. A result is usable only when
+ // every matched score agrees and at least two independent feeds report it.
+ const scoreGroups=new Map();
+ for(const row of matches){
+  const hg=num(row.ft_home??row.homeScore),ag=num(row.ft_away??row.awayScore);
+  if(!Number.isInteger(hg)||!Number.isInteger(ag)||hg<0||ag<0)continue;
+  const key=hg+'-'+ag;
+  if(!scoreGroups.has(key))scoreGroups.set(key,{home:hg,away:ag,sources:new Set()});
+  scoreGroups.get(key).sources.add(String(row.source||'Unknown'));
+ }
+ if(scoreGroups.size!==1)return null;
+ const verified=[...scoreGroups.values()][0];
+ if(verified.sources.size<2)return null;
+ return {home:verified.home,away:verified.away,source:'Verified by '+[...verified.sources].join(' + ')};
 }
 
 async function loadManualPicks(forceResults=false){
