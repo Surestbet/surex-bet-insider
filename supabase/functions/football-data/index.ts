@@ -13,7 +13,7 @@ const corsHeaders = {
 
 function cleanName(value: unknown): string {
   return String(value ?? "").toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/\b(fc|afc|cf|sc|club)\b/g, "")
+    .replace(/[\u0300-\u036f]/g, "").replace(/\butd\b/g, "united").replace(/\bst\b/g, "saint").replace(/\b(fc|afc|cf|sc|club)\b/g, "")
     .replace(/[^a-z0-9]/g, "");
 }
 function asArray(value: any): any[] {
