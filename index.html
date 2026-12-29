@@ -704,7 +704,7 @@ async function lookupSurexFixture(date,home,away){
   const response=await fetch(SUPABASE_URL+'/functions/v1/football-data?action=date&date='+encodeURIComponent(date)+'&home='+encodeURIComponent(home)+'&away='+encodeURIComponent(away),{headers:{'apikey':SUPABASE_PUBLISHABLE_KEY},signal:AbortSignal.timeout(40000)});
   if(!response.ok)return false;
   const payload=await response.json(),fixtures=Array.isArray(payload.response)?payload.response:[];
-  const cleanName=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|club)\\b/g,'').replace(/[^a-z0-9]/g,'');
+  const cleanName=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\butd\\b/g,'united').replace(/\\bst\\b/g,'saint').replace(/\\b(fc|afc|cf|sc|club)\\b/g,'').replace(/[^a-z0-9]/g,'');
   return fixtures.some(f=>{
    const h=f?.teams?.home?.name||f?.home?.name||f?.homeTeam?.name||f?.homeTeam||f?.home||'';
    const a=f?.teams?.away?.name||f?.away?.name||f?.awayTeam?.name||f?.awayTeam||f?.away||'';
