@@ -1556,20 +1556,21 @@ async function loadAdminFreeBetCodes(){
   if(!response.ok)throw new Error(data.error||'Notification service could not complete the request.');
   return data;
  }
+ const getNativePushBridge=()=>window.SurexNativePush||window.SurexApp||null;
  window.surexNativePushResult=(ok,message)=>{
   status.textContent=message|| (ok?'Android alerts have been updated.':'Could not update Android alerts.');
   enable.disabled=false;disable.disabled=false;
  };
  async function refreshStatus(){
-  if(window.SurexNativePush){status.textContent='SUREX Android notifications are available. Choose your alert categories and tap ENABLE / UPDATE ALERTS.';return}
+  if(getNativePushBridge()){status.textContent='SUREX Android notifications are available. Choose your alert categories and tap ENABLE / UPDATE ALERTS.';return}
   if(!('serviceWorker'in navigator)||!('PushManager'in window)){status.textContent='This browser does not support web push notifications. Open this website in Chrome, or use the installed SUREX Android app.';return}
   try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg?await reg.pushManager.getSubscription():null;status.textContent=sub?'Alerts are enabled on this device. You can update the categories above.':'Notifications are currently off. Enable them on this device.'}catch(e){status.textContent='Could not check notification status.'}
  }
  enable.addEventListener('click',async()=>{
   enable.disabled=true;status.textContent='Setting up your alerts…';
   try{
-   if(window.SurexNativePush){
-    window.SurexNativePush.setAlerts(daily.checked,codes.checked);
+   if(getNativePushBridge()){
+    getNativePushBridge().setAlerts(daily.checked,codes.checked);
     status.textContent='Connecting your Android notification service…';
     return;
    }
@@ -1589,7 +1590,7 @@ async function loadAdminFreeBetCodes(){
  });
  disable.addEventListener('click',async()=>{
   disable.disabled=true;status.textContent='Turning off alerts…';
-  try{if(window.SurexNativePush){window.SurexNativePush.setAlerts(false,false);status.textContent='Turning off Android alerts…';return}const reg=await navigator.serviceWorker.getRegistration();const sub=reg?await reg.pushManager.getSubscription():null;if(sub){await callPush({action:'unsubscribe',endpoint:sub.endpoint});await sub.unsubscribe()}status.textContent='Alerts have been turned off on this device.'}
+  try{if(getNativePushBridge()){getNativePushBridge().setAlerts(false,false);status.textContent='Turning off Android alerts…';return}if(!('serviceWorker'in navigator)||!('PushManager'in window)){status.textContent='Browser push is unavailable here. Please open the installed SUREX Android app.';return}const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&reg.pushManager?await reg.pushManager.getSubscription():null;if(sub){await callPush({action:'unsubscribe',endpoint:sub.endpoint});await sub.unsubscribe()}status.textContent='Alerts have been turned off on this device.'}
   catch(e){status.textContent=e.message||'Could not turn off alerts.'}
   finally{disable.disabled=false}
  });
