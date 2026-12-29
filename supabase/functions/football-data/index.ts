@@ -186,7 +186,7 @@ Deno.serve(async (req: Request) => {
   if (action === "provider-check") {
     const home = incoming.searchParams.get("home") || "";
     const away = incoming.searchParams.get("away") || "";
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !home.trim() || !away.trim()) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !home.trim() || !away.trim()) {
       return Response.json({ error: "provider-check requires date=YYYY-MM-DD, home, and away." }, { status: 400, headers });
     }
     try {
