@@ -78,7 +78,7 @@ async function getJson(url: string, headers: Record<string, string> = {}) {
 function statusText(action: string) {
   return action === "live" ? "live fixtures" : "fixtures for the requested date";
 }
-async function getProviderData(action: string, date: string, incoming: URL) {
+async function getProviderData(action: string, date: string, incoming: URL, compareAll = false) {
   const providers: any[] = [];
   const add = (name: string, state: string, count = 0, detail = "") => providers.push({ name, state, count, detail });
   const exactHome = incoming.searchParams.get("home") || "";
@@ -134,8 +134,9 @@ async function getProviderData(action: string, date: string, incoming: URL) {
     },
   });
 
+  const comparisons: any[] = [];
   for (const provider of attempts) {
-    if (!provider.configured) { add(provider.name, "not_configured"); continue; }
+    if (!provider.configured) { add(provider.name, "not_configured"); if (compareAll) comparisons.push({ name: provider.name, state: "not_configured", found: false }); continue; }
     try {
       const rows = await provider.run();
       const usable = rows.filter((row: any) => {
@@ -144,6 +145,20 @@ async function getProviderData(action: string, date: string, incoming: URL) {
         return !!h && !!a;
       });
       add(provider.name, usable.length ? "ok" : "empty", usable.length);
+      if (compareAll) {
+        const matched = usable.find((row: any) => fixtureMatch(row, exactHome, exactAway));
+        comparisons.push(matched ? {
+          name: provider.name, state: "found", found: true,
+          homeTeam: matched?.homeTeam?.name || matched?.home?.name || matched?.teams?.home?.name || matched?.homeTeamName || exactHome,
+          awayTeam: matched?.awayTeam?.name || matched?.away?.name || matched?.teams?.away?.name || matched?.awayTeamName || exactAway,
+          date: matched?.date || matched?.fixture?.date || null,
+          competition: matched?.competition?.name || matched?.league?.name || null,
+          status: matched?.status || matched?.fixture?.status?.long || matched?.fixture?.status?.short || null,
+          homeScore: matched?.homeScore ?? matched?.goals?.home ?? matched?.score?.fullTime?.home ?? null,
+          awayScore: matched?.awayScore ?? matched?.goals?.away ?? matched?.score?.fullTime?.away ?? null,
+        } : { name: provider.name, state: usable.length ? "fixture_not_found" : "empty", found: false, fixturesChecked: usable.length });
+        continue;
+      }
       if (usable.length && isMatch(usable)) {
         return { response: usable, provider: provider.name, fallbackUsed: providers.some(p => p.state === "error" || p.state === "empty"), providerSummary: [...providers, { name: provider.name, state: "selected", count: usable.length }] };
       }
@@ -151,8 +166,10 @@ async function getProviderData(action: string, date: string, incoming: URL) {
       if (usable.length) return { response: usable, provider: provider.name, fallbackUsed: providers.length > 0, providerSummary: providers };
     } catch (error) {
       add(provider.name, "error", 0, String(error?.message || error).slice(0, 180));
+      if (compareAll) comparisons.push({ name: provider.name, state: "error", found: false, detail: String(error?.message || error).slice(0, 180) });
     }
   }
+  if (compareAll) return { diagnostic: true, requested: { date, home: exactHome, away: exactAway }, providers: comparisons, matchingProviders: comparisons.filter(p => p.found).map(p => p.name), checkedAt: new Date().toISOString() };
   return { response: [], provider: "none", fallbackUsed: true, providerSummary: providers, error: "No configured provider returned " + statusText(action) + "." };
 }
 
@@ -166,6 +183,20 @@ Deno.serve(async (req: Request) => {
   const incoming = new URL(req.url);
   const action = incoming.searchParams.get("action") || "live";
   const date = incoming.searchParams.get("date") || new Date().toISOString().slice(0, 10);
+  if (action === "provider-check") {
+    const home = incoming.searchParams.get("home") || "";
+    const away = incoming.searchParams.get("away") || "";
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !home.trim() || !away.trim()) {
+      return Response.json({ error: "provider-check requires date=YYYY-MM-DD, home, and away." }, { status: 400, headers });
+    }
+    try {
+      const result = await getProviderData("date", date, incoming, true);
+      return Response.json(result, { status: 200, headers: { ...headers, "Cache-Control": "no-store" } });
+    } catch (error) {
+      return Response.json({ error: "Provider comparison failed.", detail: String(error?.message || error) }, { status: 502, headers });
+    }
+  }
+
   if (["live", "date"].includes(action)) {
     if (action === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: "Invalid date. Use YYYY-MM-DD." }, { status: 400, headers });
     // Pass the request search string into the provider selector without exposing credentials.
