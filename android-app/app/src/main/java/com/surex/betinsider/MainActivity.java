@@ -23,6 +23,10 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
