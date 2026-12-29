@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://surestbet.github.io/surex-bet-insider/";
     private WebView webView;
     private ProgressBar progressBar;
+    private boolean bridgeVerified = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +91,28 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
+                // Re-attach the native bridge after the first navigation and verify it is visible to page JS.
+                // Android exposes JavascriptInterface objects to the next document load.
+                if (url != null && url.startsWith(START_URL) && !bridgeVerified) {
+                    bridgeVerified = true;
+                    view.addJavascriptInterface(new NativePushBridge(), "SurexNativePush");
+                    view.addJavascriptInterface(new NativePushBridge(), "SurexApp");
+                    view.postDelayed(() -> view.evaluateJavascript(
+                            "(function(){return !!(window.SurexNativePush && typeof window.SurexNativePush.setAlerts === 'function')})()",
+                            value -> {
+                                if (!"true".equals(value)) {
+                                    view.post(() -> {
+                                        view.addJavascriptInterface(new NativePushBridge(), "SurexNativePush");
+                                        view.addJavascriptInterface(new NativePushBridge(), "SurexApp");
+                                        view.reload();
+                                    });
+                                } else {
+                                    view.evaluateJavascript("window.surexRefreshNotificationStatus && window.surexRefreshNotificationStatus()", null);
+                                }
+                            }), 250);
+                } else {
+                    view.evaluateJavascript("window.surexRefreshNotificationStatus && window.surexRefreshNotificationStatus()", null);
+                }
             }
         });
 
