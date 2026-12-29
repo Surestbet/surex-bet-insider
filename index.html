@@ -1594,6 +1594,7 @@ async function loadAdminFreeBetCodes(){
   catch(e){status.textContent=e.message||'Could not turn off alerts.'}
   finally{disable.disabled=false}
  });
+ window.surexRefreshNotificationStatus=refreshStatus;
  refreshStatus();
  window.surexSendPublishAlert=async(type,payload)=>{
   try{const {data,error}=await manualDb.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('Administrator session not found.');await callPush({action:'publish',type,...payload},token)}
