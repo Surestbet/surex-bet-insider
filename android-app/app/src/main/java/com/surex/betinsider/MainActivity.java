@@ -14,6 +14,7 @@ import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.WebChromeClient;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -87,6 +88,8 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.addJavascriptInterface(new NativePushBridge(), "SurexNativePush");
+
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
@@ -122,14 +125,69 @@ public class MainActivity extends Activity {
             }
         });
 
-        FirebaseMessaging.getInstance().getToken()
-                .addOnSuccessListener(token -> SurexFirebaseMessagingService.registerToken(getApplicationContext(), token));
-
         // Always request the live hosted app on launch instead of restoring an old WebView page.
         // Supabase auth and app preferences are persisted in WebView storage.
         String authCallbackUrl = getAuthCallbackUrl(getIntent());
         String notificationPath = getNotificationPath(getIntent());
         webView.loadUrl(authCallbackUrl != null ? authCallbackUrl : (notificationPath == null ? START_URL : notificationPath));
+    }
+
+    private class NativePushBridge {
+        @JavascriptInterface
+        public void setAlerts(boolean dailyPicks, boolean freeBetCodes) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notifyWeb(false, "Allow notifications for SUREX BET INSIDER in Android settings, then try again.");
+                return;
+            }
+            FirebaseMessaging.getInstance().getToken()
+                    .addOnSuccessListener(token -> new Thread(() -> {
+                        HttpURLConnection connection = null;
+                        try {
+                            URL url = new URL("https://vqdchidrwbfumprwoljz.supabase.co/functions/v1/surex-push");
+                            connection = (HttpURLConnection) url.openConnection();
+                            connection.setRequestMethod("POST");
+                            connection.setConnectTimeout(15000);
+                            connection.setReadTimeout(15000);
+                            connection.setDoOutput(true);
+                            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                            org.json.JSONObject payload = new org.json.JSONObject();
+                            payload.put("action", "register_android");
+                            payload.put("token", token);
+                            payload.put("notifyDailyPicks", dailyPicks);
+                            payload.put("notifyFreeBetCodes", freeBetCodes);
+                            byte[] bytes = payload.toString().getBytes("UTF-8");
+                            connection.setFixedLengthStreamingMode(bytes.length);
+                            try (OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+                            int response = connection.getResponseCode();
+                            if (response >= 200 && response < 300) {
+                                String message = dailyPicks || freeBetCodes
+                                        ? "Success! Android alerts are enabled for " +
+                                          (dailyPicks && freeBetCodes ? "daily picks and free bet codes." :
+                                           dailyPicks ? "daily picks." : "free bet codes.")
+                                        : "Android alerts have been turned off on this device.";
+                                notifyWeb(true, message);
+                            } else {
+                                notifyWeb(false, "Could not save your notification settings. Please try again.");
+                            }
+                        } catch (Exception error) {
+                            notifyWeb(false, "Could not connect to the notification service. Check your internet and try again.");
+                        } finally {
+                            if (connection != null) connection.disconnect();
+                        }
+                    }).start())
+                    .addOnFailureListener(error -> notifyWeb(false, "Could not get this device's notification token. Please try again."));
+        }
+    }
+
+    private void notifyWeb(boolean success, String message) {
+        runOnUiThread(() -> {
+            if (webView != null) {
+                String safeMessage = org.json.JSONObject.quote(message);
+                webView.evaluateJavascript("window.surexNativePushResult && window.surexNativePushResult(" +
+                        success + "," + safeMessage + ")", null);
+            }
+        });
     }
 
     private void createNotificationChannel() {
